@@ -3,7 +3,7 @@ from pathlib import Path
 from lupa.lua54 import LuaRuntime
 root=Path(__file__).resolve().parents[1]
 lua=LuaRuntime(unpack_returned_tuples=True)
-for key,label in [('Insight','深渊明眸茶'),('Purification','深渊净澜茶')]:
+for key,label in [('Insight','深渊明眸茶'),('Purification','深渊净澜茶'),('Polish','深渊凝玉茶')]:
     tea=next((root/'.work/generated-teas').rglob('Indulgence_AbyssalTea_'+key+'.uexp')).read_bytes()
     assert label.encode('utf-16le') in tea and int.from_bytes(tea[-25:-21],'little')==3000, label
 for p in root.glob("src/**/*.lua"):

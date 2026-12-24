@@ -1,4 +1,4 @@
-"""Build two pairs of version-locked UE 5.7 packages using the installed game's schema."""
+"""Build three pairs of version-locked UE 5.7 packages using the installed game's schema."""
 from pathlib import Path
 import hashlib, struct, subprocess, sys, tempfile, shutil
 from PIL import Image, ImageDraw
@@ -17,7 +17,10 @@ teas = [
                '矿物感知  ·  当日可查看矿物成分与可刻面原石的推荐切法、售价及能力。')),
     (b'AbyssalTea_Purification', '深渊净澜茶',
      '以深渊净泉冲泡的珍稀茶叶，茶汤清澈如晶，能使心神澄明，涤净晶体中潜藏的异变。\n\n'
-     '活化净化  ·  饮用当日，完成刻面的活化宝石将永久免除活化异常，保留其原有能力与价值。')
+     '活化净化  ·  饮用当日，完成刻面的活化宝石将永久免除活化异常，保留其原有能力与价值。'),
+    (b'AbyssalTea_Polish', '深渊凝玉茶',
+     '玉髓深处滴落的清露浸润茶芽，茶汤温润如玉。饮下后，晶石上的细微裂痕也变得清晰可辨。\n\n'
+     '凝玉抛光  ·  当日使用抛光石时标出表面损伤，来回摩擦时速度和半径翻倍，表面可修至 0%。修补脂注射速度翻倍，可深入修复，仍受脂罐品质限制。')
 ]
 
 def icon(new):
@@ -27,6 +30,17 @@ def icon(new):
     g.ellipse((318,222,450,336),outline=gold,width=17)
     g.arc((61,340,429,451),13,167,fill=gold,width=16)
     g.rounded_rectangle((177,387,310,411),radius=10,fill=gold)
+    if new == b'AbyssalTea_Polish':
+        g.pieslice((80,62,404,394),0,180,fill='#155449',outline=gold,width=16)
+        g.ellipse((80,184,404,267),fill='#7ad7a2',outline=gold,width=14)
+        g.arc((117,202,368,252),192,340,fill='#edffcb',width=8)
+        g.ellipse((163,26,322,185),fill='#b3f7c8',outline=gold,width=6)
+        g.ellipse((177,40,308,171),outline='#47b493',width=15)
+        g.ellipse((218,81,266,129),fill=(0,0,0,0),outline=gold,width=6)
+        for x,y,r in [(123,133,29),(359,77,33),(243,305,37)]:
+            g.polygon([(x,y-r),(x+7,y-7),(x+r,y),(x+7,y+7),(x,y+r),(x-7,y+7),(x-r,y),(x-7,y-7)],fill=gold)
+        img.save(root/'assets/polish.png')
+        return img
     if new == b'AbyssalTea_Purification':
         g.pieslice((80,62,404,394),0,180,fill='#25478a',outline=gold,width=16)
         g.ellipse((80,184,404,267),fill='#66bfee',outline=gold,width=14)
@@ -147,7 +161,7 @@ with tempfile.TemporaryDirectory(dir=work) as scratch:
         shutil.copyfile(file,directory/file.name)
     run('to-legacy',directory,directory/'readback','--no-shaders','--no-script-objects','--version','UE5_7','-f','AbyssalTea_')
     originals=list(assets.rglob('*AbyssalTea_*.u*'))
-    assert len(originals)==10
+    assert len(originals)==15
     for f in originals:
         assert f.read_bytes()==(directory/'readback'/f.relative_to(assets)).read_bytes(),f.name
-    print("OK 10 asset roundtrip checks")
+    print("OK 15 asset roundtrip checks")

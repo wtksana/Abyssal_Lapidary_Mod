@@ -45,6 +45,7 @@ end
 local silver=obj("Indulgence_SilverBud",{Tier=4})
 local item=obj("Indulgence_AbyssalTea_Insight",{class="BPPDA_Item_Indulgence_C",Tier=4,Icon=obj("icon"),DefaultPrice=3000,Modifiers=map({})})
 local purity=obj("Indulgence_AbyssalTea_Purification",{class="BPPDA_Item_Indulgence_C",Tier=4,Icon=obj("icon2"),DefaultPrice=3000,Modifiers=map({})})
+local polishItem=obj("Indulgence_AbyssalTea_Polish",{class="BPPDA_Item_Indulgence_C",Tier=4,Icon=obj("icon3"),DefaultPrice=3000,Modifiers=map({})})
 local shop=obj("ItemMerchant_Tea",{Goods={}})
 local merch="AsItemMerchant_Goods_47_CD36ECBA49FA4FB7D9F27E892FD441D4"
 local stock="Dyn_StockNum_30_4992D8DB458C9B0DC034A0805BE0595A"
@@ -56,9 +57,10 @@ for i=1,15 do shop.Goods[i]={[good]=i==4 and silver or obj("other"..i)} end
 local saved=map({[silver]={[stock]=2}})
 local dialog=obj("dialog",{Map_Data_InteractiveEntity=map({[shop]={[merch]=saved}})})
 local char=obj("char",{num=3,CurrentIndulgence=item})
-char.pure=2
-function char:GetNumOfItem(id,res) assert(id==item or id==purity);res.Num=id==item and self.num or self.pure end
+char.pure=2;char.polish=1
+function char:GetNumOfItem(id,res) assert(id==item or id==purity or id==polishItem);res.Num=id==item and self.num or id==purity and self.pure or self.polish end
 function char:ModifyItemWithNum(id,num,refresh,res)
+    if id==polishItem then assert(num==-1);self.polish=self.polish+num;return end
     if id==purity then assert(num==-2);self.pure=self.pure+num;return end
     assert(id==item and num==-3 and refresh);self.num=self.num+num;res.Success=true
 end
@@ -73,6 +75,7 @@ function StaticFindObject(k)
     if k:find("BP_VoxelWorldCtl_C:",1,true) then return obj(k) end
     if k:match("Indulgence_AbyssalTea_Insight") then return item end
     if k:match("Indulgence_AbyssalTea_Purification") then return purity end
+    if k:match("Indulgence_AbyssalTea_Polish") then return polishItem end
     if k:match("ItemMerchant_Tea") then return shop end
     if k:match("DT_MineralMaterial") then return tableData end
     if k:match("Curve_Score") then return curve end
@@ -87,21 +90,25 @@ item.Modifiers=map({})
 local knownMerchants=dialog.Map_Data_InteractiveEntity
 dialog.Map_Data_InteractiveEntity=map({})
 tea.sync()
-check(#shop.Goods==17 and not saved.data[item],"新档尚无商人库存表时仍有商品")
+check(#shop.Goods==18 and not saved.data[item],"新档尚无商人库存表时仍有商品")
 dialog.Map_Data_InteractiveEntity=knownMerchants
 tea.sync();tea.sync()
-check(#shop.Goods==17 and shop.Goods[16][good].DefaultPrice==3000 and shop.Goods[16][init]==3 and saved.data[item][stock]==3 and tea.active(char),"新茶 3000、库存 3 及当前效果")
+check(#shop.Goods==18 and shop.Goods[16][good].DefaultPrice==3000 and shop.Goods[16][init]==3 and saved.data[item][stock]==3 and tea.active(char),"新茶 3000、库存 3 及当前效果")
 check(shop.Goods[17][good]==purity and saved.data[purity][stock]==3,"净澜茶独立供货")
 char.CurrentIndulgence=purity
 check(tea.effect(char)=="purification" and not tea.active(char),"净化不附带感知")
+check(shop.Goods[18][good]==polishItem and saved.data[polishItem][stock]==3,"凝玉茶独立供货")
+char.CurrentIndulgence=polishItem
+check(tea.effect(char)=="polish" and not tea.active(char),"凝玉茶仅增强修复")
+saved.data[polishItem][stock]=2
 saved.data[purity][stock]=1
 saved.data[item][stock]=0;tea.reset();tea.sync()
-check(saved.data[item][stock]==0 and saved.data[purity][stock]==1 and #shop.Goods==17,"重复读档不补库存")
+check(saved.data[item][stock]==0 and saved.data[purity][stock]==1 and saved.data[polishItem][stock]==2 and #shop.Goods==18,"重复读档不补库存")
 char.CurrentIndulgence=nil
 check(not tea.active(char),"跨天清除")
-char.CurrentIndulgence=item
+char.CurrentIndulgence=polishItem
 C.state="off";tea.sync()
-check(not tea.active(char) and shop.Goods[16][chance]==0 and shop.Goods[16][restock]==2 and char.num==3,"停用保留")
+check(not tea.effect(char) and shop.Goods[18][chance]==0 and shop.Goods[16][chance]==0 and shop.Goods[16][restock]==2 and char.num==3,"停用保留")
 C.state="on";tea.sync()
 check(shop.Goods[16][restock]==1 and saved.data[item][stock]==0,"重新启用后等待正常补货")
 C.state="pending";save.InLoading=true
@@ -109,8 +116,107 @@ check(not pcall(tea.clean) and char.num==3,"读档保护")
 save.InLoading=false;save.InSaving=true
 check(not pcall(tea.clean) and char.num==3,"保存保护")
 save.InSaving=false;tea.clean();tea.sync()
-check(not saved.data[item] and not saved.data[purity] and char.pure==0 and saved.data[silver][stock]==2 and char.num==0 and char.CurrentIndulgence==nil,"仅清理当前档自有数据")
+check(not saved.data[item] and not saved.data[purity] and not saved.data[polishItem] and char.polish==0 and char.pure==0 and saved.data[silver][stock]==2 and char.num==0 and char.CurrentIndulgence==nil,"仅清理当前档自有数据")
 C.state="on"
+do
+    local P=load("gameplay/polish",R,tea)
+    local V=load("ui/polish",R,{},P)
+    local function details(t)
+        local m=map(t)
+        function m:Contains(k) return t[k]~=nil end
+        function m:Find(k) return wrap({ToString=function()return t[k] end}) end
+        return m
+    end
+    local scrub=obj("scrub")
+    local stone=obj("BP_Tool_Whetstone_C",{Scrubbing=scrub,Holding=true})
+    local host=obj("station",{HeldTool=stone})
+    local raw=details({RepairMinimumDamage="0.08",AbrasionRadius="1.8",AbrasionSpeedMultiplier="8"})
+    local function before()
+        P.beforeScrub(wrap(scrub),wrap(host),nil,nil,wrap(raw))
+    end
+    for _,state in ipairs({"off","pending","on"}) do
+        C.state=state;char.CurrentIndulgence=state=="on" and purity or polishItem
+        before();assert(raw.data.RepairMinimumDamage=="0.08")
+    end
+    char.CurrentIndulgence=polishItem
+    save.InSaving=true;before();save.InSaving=false
+    host.HeldTool=obj("other");before();host.HeldTool=stone
+    check(raw.data.AbrasionSpeedMultiplier=="8","停用、待卸载、其他茶、保存或非抛光石不加速")
+    before()
+    check(raw.data.AbrasionSpeedMultiplier=="16" and tonumber(raw.data.AbrasionRadius)==3.6
+        and raw.data.RepairMinimumDamage=="0","抛光按升级后数值加倍并解除表面下限")
+    local out=details({RepairMinimumDamage="0",AbrasionRadius="3.6",AbrasionSpeedMultiplier="16",Durability="14"})
+    P.afterScrub(nil,nil,nil,nil,wrap(raw),nil,nil,wrap(out))
+    check(raw.data.AbrasionSpeedMultiplier=="8" and out.data.AbrasionRadius=="1.8"
+        and out.data.RepairMinimumDamage=="0.08" and out.data.Durability=="14","还原抛光石输入输出，保留实际消耗")
+    local world=obj("world")
+    function world:GlobalToLocalFloatBP(p) return p end
+    function world:LocalToGlobalFloatBP(p) return p end
+    local ctl=obj("ore",{CurrentVoxelWorld=world})
+    local tool=obj("BP_Tool_RepairGreaseInjector_C",{Pressing=true,Holding=true})
+    local bench=obj("BP_Workbench_C",{["Current Tool"]=tool,CurrentVoxelWorldCtl=ctl})
+    registry.BP_GCMCPlayerController_C=obj("pc",{Pawn=bench,PlayerCameraManager={
+        GetCameraLocation=function() return {X=-10,Y=0,Z=0} end}})
+    local old=StaticFindObject
+    local gap=false
+    function StaticFindObject(k)
+        if k:match("VoxelDataTools") then return {GetVoxelsValueAndMaterial=function(_,r,w,arr)
+            assert(w==world)
+            for i,v in ipairs(arr) do r[i]=wrap({Position=v,Value=(gap and v.X==1) and 1 or -1,Material=v.d}) end
+        end} end
+        if k:match("VoxelGCMC") then return {GetVoxelMaterialDamagedFromUV2X=function(_,d)return d end} end
+        return old(k)
+    end
+    local hit={bBlockingHit=true,ImpactPoint={X=0,Y=0,Z=0},Location={X=0,Y=0,Z=0}}
+    local t=details({RepairMinimumDamage="0.08",RequiredConsumableType="RepairGreaseCan"})
+    local can=details({RepairGreaseLimit="0.9"})
+    local count,repaired,more,did,corrupt,depth=0,0,true,true,false
+    function tool:ActualWork()
+        count=count+1;assert(count<100)
+        local args={false,wrap(world),false,wrap(hit),wrap(t),wrap(can),false,false,false,
+            wrap(repaired),wrap(more),wrap(did),wrap(corrupt)}
+        P.beforeInjection(table.unpack(args))
+        depth=hit.ImpactPoint.X
+        P.afterInjection(table.unpack(args))
+        assert(hit.ImpactPoint.X==0 and hit.Location.X==0)
+        P.afterWork(wrap(tool))
+    end
+    for _,n in ipairs({10,8,5,3,0,0}) do
+        can.data.RepairMinimumDamage=tostring(n/100)
+        can.data.RepairGreaseLimit=tostring(1-n/100)
+        local prev=count
+        tool:ActualWork()
+        assert(count==prev+2 and P.limit==n/100 and depth>=2)
+        assert(can.data.RepairMinimumDamage==tostring(n/100) and t.data.RepairMinimumDamage=="0.08")
+    end
+    check(count==12,"六档修补脂只加速一次，跟随罐体下限并还原接触点")
+    gap=true;tool:ActualWork();assert(depth==0)
+    gap=false;repaired=1;tool:ActualWork();assert(depth>0)
+    hit.ImpactPoint.Y=3;tool:ActualWork()
+    check(depth==0,"遇空隙停止深入，瞄准新位置从表面开始")
+    count=0;more=false;tool:ActualWork();more=true
+    did=false;tool:ActualWork();did=true
+    corrupt=true;tool:ActualWork();corrupt=false
+    tool.Pressing=false;tool:ActualWork();tool.Pressing=true
+    char.CurrentIndulgence=nil;tool:ActualWork()
+    check(count==5,"耗尽、未生效、腐化、松手和无茶时不追加注射")
+    local voxels=array({})
+    for x=-1,1 do for y=-1,1 do for z=-1,1 do
+        voxels[#voxels+1]={X=x,Y=y,Z=z,d=0.5}
+    end end end
+    ctl["Output Data"]={TotalVoxelNum=27,Index_ToVoxelPositions=map({a={IntVectorArray=voxels}})}
+    local sample=V.sample(ctl)
+    local eye={X=30,Y=0,Z=0}
+    check(sample.ratio==0.5 and #sample.points==26 and
+        V.visible({x=1,y=0,z=0},eye,sample.occupied,sample.span) and
+        not V.visible({x=-1,y=0,z=0},eye,sample.occupied,sample.span),"总破损率含内部，表面标记排除中心和背面")
+    ctl["Output Data"].TotalVoxelNum=28
+    function ctl:GetDamagedRatio(result) result.Value=0.3 end
+    sample=V.sample(ctl)
+    check(sample.ratio==0.3 and #sample.points==0,"采样不全时仅显示原版破损率")
+    StaticFindObject=old
+    registry.BP_GCMCPlayerController_C=nil
+end
 do
     local P=load("gameplay/purification",R,tea,{green={},color=function(x)return x end})
     local oldName=FName
@@ -452,7 +558,7 @@ end
 dofile(root.."main.lua")
 loadfile=nativeLoad
 hooks.map()
-check(hooks[240] and hooks[600] and hooks[120] and hooks[16],"独立入口与事件注册")
+check(hooks[240] and hooks[600] and hooks[120] and hooks[50] and hooks[16],"独立入口与事件注册")
 pc.Pawn=obj("BP_OreStorage_C",{["WBP Storage Click Ore"]=card})
 registry.BP_GCMCPlayerController_C=pc
 registry.BP_ReceptionTable_C=obj("reception")

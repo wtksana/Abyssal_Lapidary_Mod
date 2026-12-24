@@ -3,7 +3,8 @@ local T={}
 local prefix="CharacterAndItem/ItemSystem/Items/Indulgence/Indulgence_"
 local teas={
     {key="insight",label="深渊明眸茶",id="AbyssalTea_Insight",price=3000,stock=3},
-    {key="purification",label="深渊净澜茶",id="AbyssalTea_Purification",price=3000,stock=3}
+    {key="purification",label="深渊净澜茶",id="AbyssalTea_Purification",price=3000,stock=3},
+    {key="polish",label="深渊凝玉茶",id="AbyssalTea_Polish",price=3000,stock=3}
 }
 local teaShop=R.asset("Narrative/InteractiveEntities/ItemMerchant/DAs/茶商/ItemMerchant_Tea")
 local f={

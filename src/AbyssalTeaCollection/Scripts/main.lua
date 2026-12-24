@@ -1,4 +1,4 @@
--- AbyssalTeaCollection 1.0.0
+-- AbyssalTeaCollection 1.1.0
 local dir=assert(debug.getinfo(1,"S").source:match("^@(.+[/\\])"))
 local function module(name,...) return assert(loadfile(dir..name..".lua"))(...) end
 local R=module("core/runtime")
@@ -9,6 +9,8 @@ local M=module("estimation/minerals",R)
 local F=module("estimation/facets",R,C)
 local W=module("ui/widgets",R)
 local P=module("gameplay/purification",R,T,W)
+local polish=module("gameplay/polish",R,T)
+local marks=module("ui/polish",R,W,polish)
 local S=module("ui/settings",R,W,C,T)
 local V=module("ui/insight",R,W)
 local current,pc,signature,lastCharacter,dirty,lastActive,primed
@@ -44,6 +46,7 @@ local function clearSession()
     close()
     recent={}
     signature,lastCharacter,dirty,lastActive=nil,nil,nil,nil
+    R.try("polish close",marks.close)
     M.reset()
     T.reset()
 end
@@ -131,6 +134,7 @@ local function update()
 end
 RegisterLoadMapPreHook(reset)
 LoopInGameThreadWithDelay(240,function()
+    R.try("polish hook",polish.watch)
     R.try("purification",P.watch)
     R.try("settings",S.tick,player())
 end)
@@ -161,6 +165,13 @@ LoopInGameThreadWithDelay(600,function()
         if current and signature and active=="insight" then signature=F.signature(c) end
     end)
 end)
+LoopInGameThreadWithDelay(50,function()
+    local ok,err=pcall(marks.tick,pc)
+    if not ok then
+        R.try("polish close",marks.close)
+        R.try("polish view",error,err,0)
+    end
+end)
 LoopInGameThreadWithDelay(120,function()
     local ok,err=pcall(update)
     if not ok then
@@ -188,4 +199,4 @@ LoopInGameThreadWithDelay(F.interval,function()
         R.try("render",show)
     end
 end)
-R.log("v1.0.0 loaded / score="..C.score.." / "..C.state)
+R.log("v1.1.0 loaded / score="..C.score.." / "..C.state)
