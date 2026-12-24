@@ -6,7 +6,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace AbyssalInsight;
+namespace AbyssalTeaCollection;
 
 record Manifest(string Version, Dictionary<string,string> Files);
 record Status(string Root, bool Shared, Manifest? Installed, string GameBuild);
@@ -16,14 +16,14 @@ static class Deploy
 {
     const string Bin = "GCMC/Binaries/Win64/";
     const string Loader = Bin+"ue4ss/";
-    const string Mod = Loader+"Mods/AbyssalInsight/";
-    const string Pack = "GCMC/Content/Paks/AbyssalInsight_P.";
-    const string Receipt = Bin+"AbyssalInsight.install.json";
+    const string Mod = Loader+"Mods/AbyssalTeaCollection/";
+    const string Pack = "GCMC/Content/Paks/AbyssalTeaCollection_P.";
+    const string Receipt = Bin+"AbyssalTeaCollection.install.json";
     const string Proxy = Bin+"dwmapi.dll";
     const string Dll = Loader+"UE4SS.dll";
     const string Build = "27480323";
-    public const string Version = "1.0.3";
-    static readonly string Store = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AbyssalInsight");
+    public const string Version = "1.0.0";
+    static readonly string Store = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AbyssalTeaCollection");
     public static string Log => Path.Combine(Store,"install.log");
     static readonly Dictionary<string,byte[]> Payload = ReadZip();
     static bool Own(string p) => p.StartsWith(Mod,StringComparison.Ordinal) || p.StartsWith(Pack,StringComparison.Ordinal);
@@ -106,6 +106,7 @@ static class Deploy
         Directory.CreateDirectory(Store);
         File.AppendAllText(Log,$"{DateTime.Now:s} {msg}{Environment.NewLine}");
     }
+    public static bool HasLegacy(string root) => File.Exists(Checked(root,Loader+"Mods/AbyssalInsight/Scripts/main.lua"));
     public static bool CheckLoader(Status s)
     {
         bool complete=true;
@@ -123,7 +124,7 @@ static class Deploy
     public static void Apply(string dir,Operation op,Action<int>? test=null)
     {
         var state=Inspect(dir);
-        using var gate=new Mutex(false,@"Local\AbyssalInsightInstaller");
+        using var gate=new Mutex(false,@"Local\AbyssalTeaCollectionInstaller");
         if(!gate.WaitOne(0)) throw new IOException("安装器已在运行");
         try
         {
@@ -137,6 +138,8 @@ static class Deploy
             if(!remove)
             {
                 if(state.GameBuild!=Build) throw new IOException("仅支持 Steam Build "+Build+"，请核对 Steam 库与游戏版本。");
+                if(HasLegacy(root))
+                    throw new IOException("检测到旧版深渊明眸茶。请先备份、清理旧档，并用旧版安装器卸载后再安装深渊茗百道。");
                 complete=CheckLoader(state);
             }
             var files = new Dictionary<string,byte[]?>();

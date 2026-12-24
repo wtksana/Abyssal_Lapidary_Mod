@@ -7,7 +7,7 @@ if (!(Test-Path .work\tools\retoc.exe)) { & .\scripts\setup.ps1 }
 if (!$SkipAssets) {python scripts/assets.py $Game}
 $bin="GCMC/Binaries/Win64"
 $ue="$bin/ue4ss"
-$mod="$ue/Mods/AbyssalInsight"
+$mod="$ue/Mods/AbyssalTeaCollection"
 $tool=Join-Path $PWD '.work/tools'
 Set-Content '.work/mods.txt' '; Mods enabled per folder' -Encoding ascii
 $files=[ordered]@{
@@ -16,14 +16,14 @@ $files=[ordered]@{
     "$ue/UE4SS.dll"="$tool/ue4ss/UE4SS.dll"
     "$ue/UE4SS-settings.ini"="$tool/ue4ss/UE4SS-settings.ini"
     "$ue/Mods/mods.txt"="$PWD/.work/mods.txt"
-    "$mod/enabled.txt"="$PWD/src/AbyssalInsight/enabled.txt"
+    "$mod/enabled.txt"="$PWD/src/AbyssalTeaCollection/enabled.txt"
 }
-foreach ($script in Get-ChildItem src/AbyssalInsight/Scripts -Filter *.lua -File -Recurse) {
-    $name=[IO.Path]::GetRelativePath("$PWD/src/AbyssalInsight",$script.FullName).Replace('\','/')
+foreach ($script in Get-ChildItem src/AbyssalTeaCollection/Scripts -Filter *.lua -File -Recurse) {
+    $name=[IO.Path]::GetRelativePath("$PWD/src/AbyssalTeaCollection",$script.FullName).Replace('\','/')
     $files["$mod/$name"]=$script.FullName
 }
 foreach($ext in 'pak','utoc','ucas'){
-    $pack="GCMC/Content/Paks/AbyssalInsight_P.$ext"
+    $pack="GCMC/Content/Paks/AbyssalTeaCollection_P.$ext"
     $files[$pack]="$PWD/.work/payload/$pack"
 }
 $zip=Join-Path $PWD '.work\payload.zip'
@@ -35,4 +35,4 @@ try {
     }
 } finally { if($archive){$archive.Dispose()};$stream.Dispose() }
 dotnet publish installer -c Release -o dist -p:NuGetAudit=false
-Get-FileHash 'dist\AbyssalInsight-Setup-v1.0.3.exe' | Format-List
+Get-FileHash 'dist\AbyssalTeaCollection-Setup-v1.0.0.exe' | Format-List

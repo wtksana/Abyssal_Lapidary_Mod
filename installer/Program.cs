@@ -1,7 +1,7 @@
 using System.Drawing;
 using System.Windows.Forms.VisualStyles;
 
-namespace AbyssalInsight;
+namespace AbyssalTeaCollection;
 
 static class Program
 {
@@ -78,7 +78,7 @@ sealed class Setup:Form
     public Setup()
     {
         SuspendLayout();
-        Text="深渊明眸茶 · 安装程序";
+        Text="深渊茗百道 · 安装程序";
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         Font=new Font("Microsoft YaHei UI",10);
         AutoScaleMode=AutoScaleMode.Dpi;
@@ -88,8 +88,8 @@ sealed class Setup:Form
         FormBorderStyle=FormBorderStyle.FixedDialog;
         MaximizeBox=false;
         BackColor=Color.FromArgb(247,250,249); ForeColor=Ink;
-        Controls.AddRange([new Label{Bounds=new(22,14,560,43),Text="深渊明眸茶",ForeColor=Accent,Font=new Font(Font.FontFamily,21,FontStyle.Bold)},
-            new Label{Bounds=new(25,60,556,26),ForeColor=Muted,Text="地渊珠宝匠    /    AbyssalInsight  v"+Deploy.Version+"    ·    Windows x64"},
+        Controls.AddRange([new Label{Bounds=new(22,14,560,43),Text="深渊茗百道",ForeColor=Accent,Font=new Font(Font.FontFamily,21,FontStyle.Bold)},
+            new Label{Bounds=new(25,60,556,26),ForeColor=Muted,Text="地渊珠宝匠    /    AbyssalTeaCollection  v"+Deploy.Version+"    ·    Windows x64"},
             new Label{Bounds=new(25,96,556,24),Text="Steam 游戏目录"},path,info,keep]);
         var browse=ButtonAt("浏览",504,120,78,()=>{
             using var dialog=new FolderBrowserDialog{InitialDirectory=path.Text};
@@ -116,6 +116,11 @@ sealed class Setup:Form
             bool compatible=true;
             try { loader=Deploy.CheckLoader(s)?"已安装 4.0.0":s.Shared?"将补齐官方 4.0.0 缺失文件":"将安装官方 4.0.0"; }
             catch(IOException ex){compatible=false;loader=ex.Message;}
+            if(Deploy.HasLegacy(s.Root))
+            {
+                status="请备份并清理旧档，用旧版安装器卸载深渊明眸茶";
+                compatible=false;
+            }
             info.Text=$"游戏版本      {(s.GameBuild=="27480323"?"1.0.7  ·  Build 27480323":"不支持或未找到对应 Steam 清单")}\n"+
                 $"UE4SS          {loader}\n模组状态      {status}\n操作前请退出游戏，首次使用请备份存档。";
             install.Text=installed?"更新 / 重新安装":"安装模组";
@@ -130,13 +135,13 @@ sealed class Setup:Form
         var message=action switch {
             Operation.KeepAssets=>"移除功能脚本，保留物品资源、用户配置和共享加载器。历史存档兼容性仍待实机验证，请先备份。",
             Operation.Remove=>"仅在所有相关存档已清理并备份后完整卸载。未清理的存档可能丢失物品引用。确认删除本模组脚本及物品资源？",
-            _=>"请确认已退出游戏并备份存档。将安装深渊明眸茶，缺少 UE4SS 时一并安装官方 4.0.0。"
+            _=>"请确认已退出游戏并备份存档。将安装深渊茗百道，缺少 UE4SS 时一并安装官方 4.0.0。"
         };
         if(MessageBox.Show(this,message,Text,MessageBoxButtons.OKCancel,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.OK)return;
         try
         {
             Deploy.Apply(path.Text,action);
-            MessageBox.Show(this,(action is Operation.Install or Operation.Repair?"完成。请从 Steam 启动游戏，打开设置中的「深渊明眸茶」。":"卸载完成。用户设置与共享加载器已保留。")+"\n日志位于 "+Deploy.Log,Text);
+            MessageBox.Show(this,(action is Operation.Install or Operation.Repair?"完成。请从 Steam 启动游戏，打开设置中的「深渊茗百道」。":"卸载完成。用户设置与共享加载器已保留。")+"\n日志位于 "+Deploy.Log,Text);
         }
         catch(Exception ex){MessageBox.Show(this,ex.Message,Text,MessageBoxButtons.OK,MessageBoxIcon.Error);}
         UpdateStatus();
