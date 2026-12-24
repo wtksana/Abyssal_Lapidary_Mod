@@ -22,7 +22,7 @@ static class Deploy
     const string Proxy = Bin+"dwmapi.dll";
     const string Dll = Loader+"UE4SS.dll";
     const string Build = "27480323";
-    public const string Version = "1.1.1";
+    public const string Version = "1.1.2";
     static readonly string Store = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AbyssalTeaCollection");
     public static string Log => Path.Combine(Store,"install.log");
     static readonly Dictionary<string,byte[]> Payload = ReadZip();

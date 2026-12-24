@@ -146,7 +146,8 @@ do
     check(raw.data.AbrasionSpeedMultiplier=="16" and tonumber(raw.data.AbrasionRadius)==3.6
         and raw.data.RepairMinimumDamage=="0","抛光按升级后数值加倍并解除表面下限")
     local out=details({RepairMinimumDamage="0",AbrasionRadius="3.6",AbrasionSpeedMultiplier="16",Durability="14"})
-    P.afterScrub(nil,nil,nil,nil,wrap(raw),nil,nil,wrap(out))
+    P.afterScrub(nil,nil,nil,nil,wrap(raw),nil,nil,wrap(out),nil,wrap(2))
+    check(P.revision==1,"原版确认抛光修复后通知界面刷新")
     check(raw.data.AbrasionSpeedMultiplier=="8" and out.data.AbrasionRadius=="1.8"
         and out.data.RepairMinimumDamage=="0.08" and out.data.Durability=="14","还原抛光石输入输出，保留实际消耗")
     local world=obj("world")
@@ -234,9 +235,45 @@ do
     ctl["Output Data"]={TotalVoxelNum=27,Index_ToVoxelPositions=map({a={IntVectorArray=voxels}})}
     local sample=V.sample(ctl)
     local eye={X=30,Y=0,Z=0}
-    check(sample.ratio==0.5 and #sample.points==26 and
-        V.visible({x=1,y=0,z=0},eye,sample.occupied,sample.span) and
-        not V.visible({x=-1,y=0,z=0},eye,sample.occupied,sample.span),"总破损率含内部，表面标记排除中心和背面")
+    local function cell(s,x,y,z) return s.occupied[(x*65536+y)*65536+z] end
+    local front=V.visible(cell(sample,1,0,0),eye,sample.occupied,sample.span)
+    check(sample.ratio==0.5 and sample.surface==0.5 and sample.inside==0.5 and #sample.points==26 and
+        front.X==1.5 and not V.visible(cell(sample,-1,0,0),eye,sample.occupied,sample.span),
+        "仅投影外露面，排除中心和背面")
+    voxels[14].d=1;voxels[1].d=0
+    local cached=V.sample(ctl,sample)
+    check(cached.ratio==0.5 and cached.inside==1 and cached.surface==12.5/26 and #cached.points==25,
+        "表面和内部各按全部格数平均，保留零损伤格并刷新材质读数")
+    local aim=obj("handler",{HasExactOreHit=function()return true end,GetToolTraceHit=function()
+        return {ImpactPoint={X=-1.5,Y=-1,Z=-1},ImpactNormal={X=-1,Y=0,Z=0},bBlockingHit=true}
+    end})
+    check(V.aim(cached,world,aim)==0 and V.hint("stone",cached,0.5,0):find("落点附近 0.00%%"),
+        "已修复落点不吸附到邻近的破损处")
+    P.reset()
+    assert(not V.hint("grease",sample):find("×"))
+    P.limit=0.08;P.depth=2
+    check(V.hint("grease",sample)=="深入修补中  ·  脂罐下限 8%","修补脂待机和注射只显示提示与下限")
+    local function shape(arr)
+        ctl["Output Data"]={TotalVoxelNum=#arr,Index_ToVoxelPositions=map({a={IntVectorArray=arr}})}
+        return V.sample(ctl)
+    end
+    local void={}
+    for x=-2,2 do for y=-2,2 do for z=-2,2 do
+        if x~=0 or y~=0 or z~=0 then
+            void[#void+1]={X=x,Y=y,Z=z,d=math.max(math.abs(x),math.abs(y),math.abs(z))==2 and 0 or 1}
+        end
+    end end end
+    local closed=shape(void)
+    check(closed.surface==0 and closed.inside==1 and #closed.points==0 and closed.ratio==26/124,
+        "密闭空腔的破损归入内部，不生成外层标记")
+    local sheet=shape({{X=0,Y=0,Z=0,d=0.9},{X=2,Y=1,Z=0,d=0}})
+    check(sheet.inside==nil and V.status(sheet):find("内部 —") and
+        not V.visible(cell(sheet,0,0,0),{X=10,Y=3,Z=0},sheet.occupied,sheet.span),
+        "无内部时显示横线，斜视遮挡不能穿过前方格子")
+    local separated=shape({{X=0,Y=0,Z=0,d=0.6},{X=1,Y=0,Z=0,d=0.8}})
+    check(V.visible(cell(separated,0,0,0),{X=0,Y=0,Z=10},separated.occupied,separated.span).Z==0.5,
+        "转动视角后外露面随之变化")
+    ctl["Output Data"]={TotalVoxelNum=27,Index_ToVoxelPositions=map({a={IntVectorArray=voxels}})}
     ctl["Output Data"].TotalVoxelNum=28
     function ctl:GetDamagedRatio(result) result.Value=0.3 end
     sample=V.sample(ctl)

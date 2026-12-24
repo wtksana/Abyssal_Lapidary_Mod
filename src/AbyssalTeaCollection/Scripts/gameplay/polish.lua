@@ -1,5 +1,5 @@
 local R,T=...
-local P={}
+local P={revision=0}
 local scrub="/Script/GCMC.SandpaperScrubComponent:Scrub"
 local medium="/Script/GCMC.InjectorLibrary:ProcessMedium"
 local work="/Game/AGCMC/OreAndGem/Workbench/Tool/Injector/BP_Tool_InjectorBase.BP_Tool_InjectorBase_C:ActualWork"
@@ -45,12 +45,13 @@ function P.beforeScrub(ctx,station,target,ore,details)
     map:Add(speed,tostring(s*2))
     map:Add(radius,tostring(r*2))
 end
-function P.afterScrub(ctx,station,target,ore,details,count,dt,updated)
+function P.afterScrub(ctx,station,target,ore,details,count,dt,updated,remaining,repaired)
     local old=original
     original=nil
     if not old then return end
     R.try("restore whetstone",restore,details:get(),old)
     restore(updated:get(),old)
+    if repaired and repaired:get()>0 then P.revision=P.revision+1 end
 end
 
 -- 逐层沿玩家瞄准的射线移动接触点。遇空即止，不能穿越空隙作用于后方另一颗晶体。
@@ -156,6 +157,7 @@ function P.afterInjection(ctx,target,ore,hit,details,defaults,usage,material,upd
         contact=nil
     end
     if not processing then return end
+    if rep:get()>0 then P.revision=P.revision+1 end
     if not did:get() or not cont:get() then P.reset();return end
     -- 已达到修复极限的方向不再消耗后续脉冲，全部完成才深入。
     if rep:get()==0 then stroke.finished[sweep[stroke.phase]]=true end

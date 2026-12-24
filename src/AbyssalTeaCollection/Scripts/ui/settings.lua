@@ -41,7 +41,7 @@ local function mount(menu,pc)
         slot:SetSize({Value=1,SizeRule=1})
         add(w,fn,visible)
     end
-    W.line(menu,body,"深渊茗百道    v1.1.1",W.gold,25,12)
+    W.line(menu,body,"深渊茗百道    v1.1.2",W.gold,25,12)
     st.status=W.line(menu,body,"",W.green,16)
     W.line(menu,body,"深渊明眸茶 · 刻面预测",W.gold,20,20)
     local line=row()

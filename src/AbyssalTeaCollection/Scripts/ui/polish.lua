@@ -1,17 +1,53 @@
 local R,W,P=...
 local V={}
 local view
-local colors={{1,0.84,0.14,0.88},{1,0.43,0.05,0.92},{1,0.09,0.035,0.96}}
+local X,Y=4294967296,65536
 local function key(x,y,z) return (x*65536+y)*65536+z end
-local steps={1,-1,65536,-65536,4294967296,-4294967296}
--- 只读体素材质。保留所有岩石作为遮挡，避免把内部破损投影到外壳。
-function V.sample(ore)
+local faces={{1,0,0,X},{-1,0,0,-X},{0,1,0,Y},{0,-1,0,-Y},{0,0,1,1},{0,0,-1,-1}}
+
+-- 从包围盒外侧填充空气，密闭空腔的内壁不属于可以从外面接触的表面。
+local function classify(cells)
+    local a,b,c,d,e,f=math.huge,math.huge,math.huge,-math.huge,-math.huge,-math.huge
+    for _,p in pairs(cells) do
+        a,b,c=math.min(a,p.x),math.min(b,p.y),math.min(c,p.z)
+        d,e,f=math.max(d,p.x),math.max(e,p.y),math.max(f,p.z)
+    end
+    local nx,ny,nz=d-a+3,e-b+3,f-c+3
+    if nx*ny*nz>100000 then return end
+    local start=key(a-1,b-1,c-1)
+    local air,queue={[start]=true},{start}
+    local function visit(k)
+        if not cells[k] and not air[k] then air[k]=true;queue[#queue+1]=k end
+    end
+    local i=1
+    while i<=#queue do
+        local k=queue[i]
+        local delta=k-start
+        local x,y,z=delta//X,(delta//Y)%65536,delta%65536
+        if x>0 then visit(k-X) end
+        if x<nx-1 then visit(k+X) end
+        if y>0 then visit(k-Y) end
+        if y<ny-1 then visit(k+Y) end
+        if z>0 then visit(k-1) end
+        if z<nz-1 then visit(k+1) end
+        i=i+1
+    end
+    for k,p in pairs(cells) do
+        for _,face in ipairs(faces) do
+            if air[k+face[4]] then
+                p.faces=p.faces or {}
+                table.insert(p.faces,face)
+            end
+        end
+    end
+    return math.max(nx,ny,nz)
+end
+function V.sample(ore,last)
     local world,d=ore.CurrentVoxelWorld,ore["Output Data"]
     local data=StaticFindObject("/Script/Voxel.Default__VoxelDataTools")
     local lib=StaticFindObject("/Script/Voxel.Default__VoxelGCMC")
-    local occupied,damage={},{}
-    local count,total=0,0
-    local minX,minY,minZ,maxX,maxY,maxZ=math.huge,math.huge,math.huge,-math.huge,-math.huge,-math.huge
+    local cells,count,total={},0,0
+    local same=last and last.count==d.TotalVoxelNum
     local function read(arr)
         if #arr==0 then return end
         local r={}
@@ -19,17 +55,15 @@ function V.sample(ore)
         for _,v in ipairs(r) do
             local sample=v:get()
             if sample.Value<0 then
-                local p=sample.Position
-                local x,y,z=p.X,p.Y,p.Z
+                local pos=sample.Position
+                local x,y,z=pos.X,pos.Y,pos.Z
                 local k=key(x,y,z)
-                if not occupied[k] then
-                    occupied[k]=true
-                    minX,minY,minZ=math.min(x,minX),math.min(y,minY),math.min(z,minZ)
-                    maxX,maxY,maxZ=math.max(x,maxX),math.max(y,maxY),math.max(z,maxZ)
+                if not cells[k] then
                     local value=lib:GetVoxelMaterialDamagedFromUV2X(sample.Material)
+                    cells[k]={x=x,y=y,z=z,k=k,d=value}
                     count=count+1
                     total=total+value
-                    if value>0 then damage[#damage+1]={x=x,y=y,z=z,d=value,k=k} end
+                    if same and not last.occupied[k] then same=false end
                 end
             end
         end
@@ -40,31 +74,80 @@ function V.sample(ore)
             d.ContinuousMineralVoxelGroups:ForEach(function(_,v) read(v:get().VoxelPositions) end)
         end
     end
-    if count~=d.TotalVoxelNum or count==0 then
+    local span
+    if count==d.TotalVoxelNum and count>0 then
+        if same then
+            span=last.span
+            for k,p in pairs(cells) do p.faces=last.occupied[k].faces end
+        else
+            span=classify(cells)
+        end
+    end
+    if not span then
         local result={}
         ore:GetDamagedRatio(result)
         return {ratio=result.Value,points={},occupied={}}
     end
-    local points={}
-    for _,p in ipairs(damage) do
-        for _,step in ipairs(steps) do
-            if not occupied[p.k+step] then points[#points+1]=p;break end
+    local surface,inside,ns,points=0,0,0,{}
+    for _,p in pairs(cells) do
+        if p.faces then
+            surface,ns=surface+p.d,ns+1
+            if p.d>0 then points[#points+1]=p end
+        else
+            inside=inside+p.d
         end
     end
-    table.sort(points,function(a,b) return a.d>b.d end)
-    return {ratio=total/count,points=points,occupied=occupied,span=math.max(maxX-minX,maxY-minY,maxZ-minZ)}
+    table.sort(points,function(a,b)
+        if a.d==b.d then return a.k<b.k end
+        return a.d>b.d
+    end)
+    return {ratio=total/count,surface=surface/ns,inside=count>ns and inside/(count-ns) or nil,
+        count=count,points=points,occupied=cells,span=span}
+end
+
+-- 从暴露面中心沿视线逐格检查遮挡。按穿越网格边界的顺序前进，斜视时不会跨过薄壁。
+local function axis(dir,offset,stride)
+    if dir==0 then return math.huge,math.huge,0 end
+    local sign=dir>0 and 1 or -1
+    return (0.5-sign*offset)/math.abs(dir),1/math.abs(dir),sign*stride
 end
 function V.visible(p,eye,occupied,span)
-    local x,y,z=eye.X-p.x,eye.Y-p.y,eye.Z-p.z
-    local scale=math.max(math.abs(x),math.abs(y),math.abs(z))
-    if scale<1 then return false end
-    x,y,z=x/scale,y/scale,z/scale
-    for i=1,math.min(span,math.floor(scale)) do
-        if occupied[key(p.x+math.floor(x*i+0.5),p.y+math.floor(y*i+0.5),p.z+math.floor(z*i+0.5))] then
-            return false
-        end
+    local dx,dy,dz=eye.X-p.x,eye.Y-p.y,eye.Z-p.z
+    local best,face=0.18*math.sqrt(dx*dx+dy*dy+dz*dz)
+    for _,n in ipairs(p.faces) do
+        local facing=dx*n[1]+dy*n[2]+dz*n[3]-0.5
+        if facing>best then face,best=n,facing end
     end
-    return true
+    if not face then return end
+    local a,b,c=face[1]*0.5,face[2]*0.5,face[3]*0.5
+    local tx,sx,kx=axis(dx-a,a,X)
+    local ty,sy,ky=axis(dy-b,b,Y)
+    local tz,sz,kz=axis(dz-c,c,1)
+    local k=p.k
+    for _=1,span*3 do
+        local t=math.min(tx,ty,tz)
+        if t>=1 then break end
+        if tx==t then k=k+kx;tx=tx+sx end
+        if ty==t then k=k+ky;ty=ty+sy end
+        if tz==t then k=k+kz;tz=tz+sz end
+        if occupied[k] then return end
+    end
+    return {X=p.x+a,Y=p.y+b,Z=p.z+c}
+end
+-- 用实际工具命中点附近的外层格读数，保留已修复格，避免吸附到旁边的高损伤点。
+function V.aim(sample,world,handling)
+    if not R.valid(handling) or not handling:HasExactOreHit() then return end
+    local hit=handling:GetToolTraceHit()
+    if not hit.bBlockingHit then return end
+    local p,n=hit.ImpactPoint,hit.ImpactNormal
+    local q=world:GlobalToLocalFloatBP({X=p.X,Y=p.Y,Z=p.Z})
+    local tip=world:GlobalToLocalFloatBP({X=p.X-n.X,Y=p.Y-n.Y,Z=p.Z-n.Z})
+    local x,y,z=tip.X-q.X,tip.Y-q.Y,tip.Z-q.Z
+    local len=math.sqrt(x*x+y*y+z*z)
+    if len<0.001 then return end
+    local function index(pos,delta) return math.floor(pos+0.45*delta/len+0.5) end
+    local cell=sample.occupied[key(index(q.X,x),index(q.Y,y),index(q.Z,z))]
+    if cell and cell.faces then return cell.d end
 end
 local function create(pc,ore,kind)
     local cls=R.load(R.asset("OreAndGem/FacetTable/WBP_FacetEstimateInfo").."_C")
@@ -85,50 +168,78 @@ local function create(pc,ore,kind)
     w:SetVisibility(3)
     return {w=w,canvas=canvas,ore=ore,kind=kind,world=ore.CurrentVoxelWorld,labels={},status=status,note=note,age=0}
 end
-local function mark(v,i,x,y,level)
+local function mark(v,i,x,y,damage)
     local dot=v.labels[i]
     if not dot then
-        local w=W.text(v.w,"●",11)
+        local w=W.text(v.w,"◇",15)
         w:SetAutoWrapText(false)
-        w:SetShadowOffset({X=1,Y=1})
-        w:SetShadowColorAndOpacity(W.color({0.08,0.025,0,0.8}))
+        w:SetShadowOffset({X=0,Y=1})
+        w:SetShadowColorAndOpacity(W.color({0.08,0.025,0,0.65}))
         local slot=v.canvas:AddChildToCanvas(w)
         slot:SetAutoSize(true)
         slot:SetAlignment({X=0.5,Y=0.5})
         dot={w=w,slot=slot}
         v.labels[i]=dot
     end
-    if dot.level~=level then
-        dot.w:SetColorAndOpacity({SpecifiedColor=W.color(colors[level]),ColorUseRule=0})
-        dot.level=level
+    if dot.damage~=damage then
+        local color={1,0.93-0.82*damage,0.31-0.23*damage,0.74+0.22*damage}
+        dot.w:SetColorAndOpacity({SpecifiedColor=W.color(color),ColorUseRule=0})
+        dot.damage=damage
     end
     dot.w:SetVisibility(3)
     dot.slot:SetPosition({X=x,Y=y})
 end
-local function draw(v,pc)
-    local used,grid=0,{}
+local function separated(used,x,y)
+    for _,pos in ipairs(used) do
+        if (pos.x-x)^2+(pos.y-y)^2<46^2 then return false end
+    end
+    return true
+end
+function V.draw(v,pc)
+    local used={}
     local layout=StaticFindObject("/Script/UMG.Default__WidgetLayoutLibrary")
     local scale=layout:GetViewportScale(pc)
     local camera=v.world:GlobalToLocalFloatBP(pc.PlayerCameraManager:GetCameraLocation())
     local eye={X=camera.X,Y=camera.Y,Z=camera.Z}
     for _,p in ipairs(v.sample.points) do
-        if used>=96 then break end
-        if V.visible(p,eye,v.sample.occupied,v.sample.span) then
+        if #used>=3 then break end
+        local face=V.visible(p,eye,v.sample.occupied,v.sample.span)
+        if face then
             local screen={}
-            local pos=v.world:LocalToGlobal({X=p.x,Y=p.y,Z=p.z})
+            local pos=v.world:LocalToGlobalFloatBP(face)
             if pc:ProjectWorldLocationToScreen(pos,screen,false) then
                 local x,y=screen.X/scale,screen.Y/scale
-                local cell=math.floor(x/15)*65536+math.floor(y/15)
-                if not grid[cell] then
-                    used=used+1
-                    mark(v,used,x,y,p.d>0.25 and 3 or p.d>0.08 and 2 or 1)
-                    grid[cell]=true
+                if separated(used,x,y) then
+                    used[#used+1]={x=x,y=y,d=p.d}
+                    mark(v,#used,x,y,p.d)
                 end
             end
         end
     end
-    for i=used+1,#v.labels do v.labels[i].w:SetVisibility(1) end
-    return used
+    for i=#used+1,#v.labels do v.labels[i].w:SetVisibility(1) end
+    return used[1] and used[1].d
+end
+local function pct(d)
+    if not d then return "—" end
+    if d>0 and d<0.00005 then return "<0.01%" end
+    return ("%.2f%%"):format(d*100)
+end
+function V.status(sample)
+    if not sample.surface then return "凝玉  ·  总破损率  "..pct(sample.ratio) end
+    return "表面 "..pct(sample.surface).."   内部 "..pct(sample.inside).."   总计 "..pct(sample.ratio)
+end
+function V.hint(kind,sample,worst,aim)
+    if kind=="grease" then
+        if P.limit then
+            return ((P.depth or 0)>0 and "深入修补中" or "修补中")..("  ·  脂罐下限 %.0f%%"):format(P.limit*100)
+        end
+        return "持续注射可深入修补"
+    end
+    if not sample.surface then return "当前仅能读取总破损率" end
+    if sample.surface==0 then return "表面已完好" end
+    if not worst then return "转动宝石查看其他面" end
+    local label="可见最重 "..pct(worst)
+    return aim and ("落点附近 "..pct(aim).."   "..label) or ("◇  "..label)
 end
 function V.close()
     local previous=view
@@ -146,25 +257,21 @@ function V.tick(pc)
         or not R.valid(view.w) or not view.w:IsInViewport()) then V.close() end
     if not view then view=create(pc,ore,kind) end
     local v=view
-    if v.age<=0 then
-        v.sample=V.sample(ore)
-        v.age=ore["Output Data"].TotalVoxelNum>2000 and 12 or 4
-        local ratio=v.sample.ratio
-        v.status:SetText(FText("凝玉  ·  总破损率  "..(ratio and ("%.2f%%"):format(ratio*100) or "—")))
+    local large=ore["Output Data"].TotalVoxelNum>2000
+    local changed=v.revision~=P.revision
+    if v.age<=0 or (changed and v.elapsed>=(large and 5 or 2)) then
+        v.sample=V.sample(ore,v.sample)
+        v.age,v.elapsed,v.revision=large and 12 or 4,0,P.revision
+        local status=V.status(v.sample)
+        if status~=v.text then v.status:SetText(FText(status));v.text=status end
     end
-    v.age=v.age-1
-    local note
+    v.age,v.elapsed=v.age-1,v.elapsed+1
+    local worst,aim
     if kind=="stone" then
-        local n=draw(v,pc)
-        note=n>0 and "黄 → 橙 → 红  ·  表面损伤由轻到重" or "转动查看其他面  ·  总值含深层损伤"
-    else
-        if not tool.Pressing then P.reset() end
-        if P.limit then
-            note=((P.depth or 0)>0 and "深入修补中" or "修补中")..("  ·  脂罐下限 %.0f%%  ·  速度 ×2"):format(P.limit*100)
-        else
-            note="持续注射可深入修补  ·  速度 ×2  ·  覆盖半径约 ×2"
-        end
-    end
+        worst=V.draw(v,pc)
+        if worst then aim=R.try("polish aim",V.aim,v.sample,v.world,pc.Pawn.ToolHandling) end
+    elseif not tool.Pressing then P.reset() end
+    local note=V.hint(kind,v.sample,worst,aim)
     if note~=v.hint then v.note:SetText(FText(note));v.hint=note end
 end
 return V
