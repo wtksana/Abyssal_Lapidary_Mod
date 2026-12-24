@@ -169,24 +169,36 @@ local function create(pc,ore,kind)
     return {w=w,canvas=canvas,ore=ore,kind=kind,world=ore.CurrentVoxelWorld,tiles={},status=status,note=note,age=0}
 end
 local function appearance(damage)
-    return {1,0.93-0.82*damage,0.31-0.23*damage,0.22+0.48*damage}
+    local fill={0.04+0.96*damage,0.84-0.72*damage,1-0.08*damage,0.60+0.16*damage}
+    local outline={0.012,0.025,0.035,0.96}
+    local edge={0.92,0.98,1,0.98}
+    return fill,outline,edge
 end
 V.appearance=appearance
-local function paint(v,i,x,y,size,damage)
-    local tile=v.tiles[i]
-    if not tile then
-        local w=W.make(v.w,"Border")
-        w:SetPadding({Left=0,Right=0,Top=0,Bottom=0})
-        local slot=v.canvas:AddChildToCanvas(w)
-        slot:SetAutoSize(false)
-        slot:SetAlignment({X=0.5,Y=0.5})
-        tile={w=w,slot=slot}
-        v.tiles[i]=tile
-    end
-    tile.w:SetBrushColor(W.color(appearance(damage)))
+local function layer(v)
+    local w=W.make(v.w,"Border")
+    w:SetPadding({Left=0,Right=0,Top=0,Bottom=0})
+    local slot=v.canvas:AddChildToCanvas(w)
+    slot:SetAutoSize(false)
+    slot:SetAlignment({X=0.5,Y=0.5})
+    return {w=w,slot=slot}
+end
+local function place(tile,x,y,size,color)
+    tile.w:SetBrushColor(W.color(color))
     tile.slot:SetPosition({X=x,Y=y})
     tile.slot:SetSize({X=size,Y=size})
     tile.w:SetVisibility(3)
+end
+local function paint(v,i,x,y,size,damage)
+    local tile=v.tiles[i]
+    if not tile then
+        tile={outline=layer(v),edge=layer(v),fill=layer(v)}
+        v.tiles[i]=tile
+    end
+    local fill,outline,edge=appearance(damage)
+    place(tile.outline,x,y,size+5,outline)
+    place(tile.edge,x,y,size+2,edge)
+    place(tile.fill,x,y,size,fill)
 end
 local function screenPoint(pc,scale,world,pos)
     local out={}
@@ -229,7 +241,11 @@ function V.draw(v,pc)
             end
         end
     end
-    for i=used+1,#v.tiles do v.tiles[i].w:SetVisibility(1) end
+    for i=used+1,#v.tiles do
+        v.tiles[i].outline.w:SetVisibility(1)
+        v.tiles[i].edge.w:SetVisibility(1)
+        v.tiles[i].fill.w:SetVisibility(1)
+    end
     return worst
 end
 local function pct(d)

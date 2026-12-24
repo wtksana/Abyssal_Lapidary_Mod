@@ -121,9 +121,11 @@ C.state="on"
 do
     local P=load("gameplay/polish",R,tea)
     local V=load("ui/polish",R,{},P)
-    local low,high=V.appearance(0.1),V.appearance(0.9)
-    check(low[1]==1 and high[1]==1 and high[2]<low[2] and high[4]>low[4],
-        "热区颜色随实际破损从淡黄变橙红并增强")
+    local low,dark,light=V.appearance(0.1)
+    local high=V.appearance(0.9)
+    check(low[3]>low[1] and high[1]>low[1] and high[2]<low[2]
+        and dark[1]<0.02 and light[1]>0.9 and low[4]>0.5,
+        "热区采用高对比深浅双描边并保留随破损变化的冷色填充")
     local function details(t)
         local m=map(t)
         function m:Contains(k) return t[k]~=nil end
