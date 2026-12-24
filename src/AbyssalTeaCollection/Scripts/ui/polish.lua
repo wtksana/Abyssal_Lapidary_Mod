@@ -254,21 +254,23 @@ local function pct(d)
     return ("%.2f%%"):format(d*100)
 end
 function V.status(sample)
-    if not sample.surface then return "凝玉  ·  总破损率  "..pct(sample.ratio) end
-    return "表面 "..pct(sample.surface).."   内部 "..pct(sample.inside).."   总计 "..pct(sample.ratio)
+    if not sample.surface then return R.tr("总破损率  ","Total damage  ")..pct(sample.ratio) end
+    return R.tr("表面 ","Surface ")..pct(sample.surface)..R.tr("   内部 ","   Internal ")..pct(sample.inside)
+        ..R.tr("   总计 ","   Total ")..pct(sample.ratio)
 end
 function V.hint(kind,sample,worst,aim)
     if kind=="grease" then
         if P.limit then
-            return ((P.depth or 0)>0 and "深入修补中" or "修补中")..("  ·  脂罐下限 %.0f%%"):format(P.limit*100)
+            return ((P.depth or 0)>0 and R.tr("深入修补中","Deep repair in progress") or R.tr("修补中","Repairing"))
+                ..("  ·  "..R.tr("脂罐下限 %.0f%%","Canister limit %.0f%%")):format(P.limit*100)
         end
-        return "持续注射可深入修补"
+        return R.tr("持续注射可深入修补","Hold to reach deeper")
     end
-    if not sample.surface then return "当前仅能读取总破损率" end
-    if sample.surface==0 then return "表面已完好" end
-    if not worst then return "转动宝石查看其他面" end
-    local label="黄 → 橙 → 红  ·  表面损伤由轻到重"
-    return aim and ("准星落点 "..pct(aim).."   "..label) or label
+    if not sample.surface then return R.tr("当前仅能读取总破损率","Only total damage is available") end
+    if sample.surface==0 then return R.tr("表面已完好","Surface is undamaged") end
+    if not worst then return R.tr("转动宝石查看其他面","Rotate the gem to inspect other faces") end
+    local label=R.tr("黄 → 橙 → 红  ·  表面损伤由轻到重","Light → Heavy: Yellow → Orange → Red")
+    return aim and (R.tr("准星落点 ","Aim point ")..pct(aim).."   "..label) or label
 end
 function V.close()
     local previous=view

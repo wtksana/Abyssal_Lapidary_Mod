@@ -27,7 +27,11 @@ try
     Write(Path.Combine(bin,"GCMC-Win64-Shipping.exe"));
     Write(Path.Combine(root,"GCMC/Content/Paks/GCMC-Windows.utoc"));
     void Version(string build)=>Write(acf,"\"appid\" \"3797790\" \"installdir\" \"Abyssal Lapidary\" \"buildid\" \""+build+"\"");
+    Deploy.Chinese=false;
     Version("0");
+    Reject(()=>Deploy.Apply(root,Operation.Install),"Only Steam Build 27480323");
+    Check(Deploy.ModName.StartsWith("More Indulgences"),"英文安装器名称");
+    Deploy.Chinese=true;
     Reject(()=>Deploy.Apply(root,Operation.Install),"仅支持");
     Version("27480323");
     var legacy=Path.Combine(bin,"ue4ss/Mods/AbyssalInsight/Scripts/main.lua");
@@ -56,7 +60,7 @@ try
     var receipt=Path.Combine(bin,"AbyssalTeaCollection.install.json");
     var old=Deploy.Inspect(root).Installed! with { Version="1.0.0" };
     var added=old.Files.Keys.Where(k=>k.EndsWith("/polish.lua")).ToList();
-    Check(added.Count==2,"包含凝玉茶逻辑与界面");
+    Check(added.Count==2,"包含修复逻辑与界面");
     foreach(var path in added)
     {
         old.Files.Remove(path);

@@ -16,7 +16,7 @@ function P.finish(ctx,power,guid,out)
     local cfg=R.first("BP_ConfigSubsystem_C")
     local modifiers=out:get()
     assert(cfg and cfg.GemAnomalyVariantDebuffsPool:Contains(id) and modifiers:Contains(id),
-        "无法确认本次异常，保留原版结果 "..name)
+        R.tr("无法确认本次异常，保留原版结果 ","Could not confirm this anomaly. Keeping the original result: ")..name)
     -- 先验证标识可写，移除失败时还原。不要持有已删除条目的引用。
     actor.CurrentActivationEffectId=FName("None")
     local _,err=pcall(function()
@@ -37,7 +37,7 @@ function P.preview(ctx,power,mineral,activated)
         if R.valid(row) and R.name(row:GetClass())=="WBP_DetailItem_C" and row.RedText
             and row.CodexStringID:ToString()=="Process_MineralProperty_Activation" then
             local label=row.Text.TextBlock
-            local message=FText("活化异常已抑制")
+            local message=FText(R.tr("活化异常已抑制","Quickening Anomaly suppressed"))
             -- GCMCText 构建时会用自身的样式覆盖子控件颜色。
             local color={SpecifiedColor=W.color(W.green),ColorUseRule=0}
             row.Text.SlateColorOverride=color

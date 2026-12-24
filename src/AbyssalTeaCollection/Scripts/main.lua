@@ -1,9 +1,9 @@
--- AbyssalTeaCollection 1.2.1
+-- AbyssalTeaCollection 1.3.0
 local dir=assert(debug.getinfo(1,"S").source:match("^@(.+[/\\])"))
 local function module(name,...) return assert(loadfile(dir..name..".lua"))(...) end
 local R=module("core/runtime")
-local C=module("management/config",dir.."../tea.local.ini")
-local T=module("gameplay/tea",R,C)
+local C=module("management/config",dir.."../tea.local.ini",R)
+local T=module("gameplay/tea",R,C,module("core/drinks"))
 local target=module("gameplay/target",R)
 local M=module("estimation/minerals",R)
 local F=module("estimation/facets",R,C)
@@ -123,7 +123,7 @@ local function update()
             remember(current)
             R.log("facet cache / "..current.best.method)
         else
-            current.message=R.try("estimate start",F.begin,ore,key,signature) or "暂时无法预估"
+            current.message=R.try("estimate start",F.begin,ore,key,signature) or R.tr("暂时无法预估","Estimate unavailable")
             current.pending=F.pending()
         end
     else
@@ -134,6 +134,12 @@ local function update()
 end
 RegisterLoadMapPreHook(reset)
 LoopInGameThreadWithDelay(240,function()
+    if R.try("language",R.refreshLanguage) then
+        close()
+        recent,signature={},nil
+        M.reset()
+        primed=nil
+    end
     R.try("tea hook",T.watch)
     R.try("polish hook",polish.watch)
     R.try("purification",P.watch)
@@ -191,7 +197,7 @@ LoopInGameThreadWithDelay(F.interval,function()
     if not ok then
         R.try("preview",error,key,0)
         R.try("cancel",F.cancel)
-        if current then current.pending=false;current.message="暂时无法预估";R.try("render",show) end
+        if current then current.pending=false;current.message=R.tr("暂时无法预估","Estimate unavailable");R.try("render",show) end
     elseif current and key==current.key then
         current.best,current.message,current.pending,current.waiting=best,message,false,waiting
         if best and not dirty and hooks.RecalculateOreInfoAndGroups and hooks.CalculateOreInfo then
@@ -200,4 +206,4 @@ LoopInGameThreadWithDelay(F.interval,function()
         R.try("render",show)
     end
 end)
-R.log("v1.2.1 loaded / score="..C.score.." / "..C.state)
+R.log("v1.3.0 loaded / score="..C.score.." / "..C.state)

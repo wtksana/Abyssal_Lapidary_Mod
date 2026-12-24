@@ -1,6 +1,7 @@
 """Build three sets of version-locked UE 5.7 packages using the installed game's schema."""
 from pathlib import Path
 import hashlib, struct, subprocess, sys, tempfile, shutil
+from lupa.lua54 import LuaRuntime
 from PIL import Image, ImageDraw
 
 root = Path(__file__).resolve().parents[1]
@@ -12,16 +13,9 @@ target = out/'AbyssalTeaCollection_P.utoc'
 source = work/'template'
 assets = work/'generated-teas'
 old = b'SilverBud'
-teas = [
-    (b'AbyssalTea_Insight', '深渊明眸茶', ('生长于深渊晶脉缝隙中的奇异茶叶，冲泡后泛着微弱的虹光。饮用后，岩石深处的晶体轮廓与宝石潜藏的力量，皆能映入眼中。\n\n'
-               '矿物感知  ·  当日可查看矿物成分与可刻面原石的推荐切法、售价及能力。')),
-    (b'AbyssalTea_Purification', '深渊净澜茶',
-     '以深渊净泉冲泡的珍稀茶叶，茶汤清澈如晶，能使心神澄明，涤净晶体中潜藏的异变。\n\n'
-     '活化净化  ·  饮用当日，完成刻面的活化宝石将永久免除活化异常，保留其原有能力与价值。'),
-    (b'AbyssalTea_Polish', '深渊凝玉茶',
-     '玉髓深处滴落的清露浸润茶芽，茶汤温润如玉。饮下后，晶石上的细微裂痕也变得清晰可辨。\n\n'
-     '凝玉抛光  ·  当日使用抛光石时标出表面损伤，来回摩擦时速度和半径翻倍，表面可修至 0%。修补脂注射速度翻倍，持续注射覆盖半径约翻倍，可深入修复，仍受脂罐品质限制。')
-]
+drinks = LuaRuntime().execute((root/'src/AbyssalTeaCollection/Scripts/core/drinks.lua').read_text('utf8'))
+teas = [(d.id.encode('ascii'), d.zh[1], d.zh[2]) for d in drinks.values()]
+assert len(teas)==3
 
 def icon(new):
     img = Image.new('RGBA',(512,512))
@@ -160,7 +154,7 @@ story_data=template.with_suffix('.uexp').read_bytes()
 assert hashlib.sha256(story_header).hexdigest()=='ad3ff344654c602949b7c3332c113cac9e19ec89cb2a7f8f3ed91941e721e1f6'
 assert hashlib.sha256(story_data).hexdigest()=='08041b4ac409828c5912f2655d75f309ab1182a567fe58aef06f3f91592ebc1b'
 for new,title,desc in teas:
-    for f in files: build(f,new,title,desc+'\n每日限用一次，可与其他嗜好品同日享用。')
+    for f in files: build(f,new,title,desc)
     name='StoryVar_'+new.decode()
     dst=assets/template.relative_to(story_dir).parent/name
     dst.parent.mkdir(parents=True,exist_ok=True)

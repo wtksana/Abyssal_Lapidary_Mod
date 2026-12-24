@@ -1,4 +1,19 @@
-local R = {}
+local R = {language="zh"}
+function R.tr(zh,en)
+    if R.language=="zh" then return zh end
+    return en
+end
+function R.refreshLanguage()
+    local lib=StaticFindObject("/Script/Engine.Default__KismetInternationalizationLibrary")
+    if not R.valid(lib) then return false end
+    local code=lib:GetCurrentLanguage()
+    if type(code)~="string" then code=code:ToString() end
+    if code=="" or code==R.culture then return false end
+    R.culture=code
+    R.language=code:lower():match("^zh") and "zh" or "en"
+    R.log("language="..code.." / "..R.language)
+    return true
+end
 function R.valid(x)
     return x ~= nil and x:IsValid()
 end

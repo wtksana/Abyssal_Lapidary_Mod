@@ -2,12 +2,12 @@ local root="src/AbyssalTeaCollection/Scripts/"
 local function load(name,...) return assert(loadfile(root..name..".lua"))(...) end
 local R=load("core/runtime")
 local function check(x,s) assert(x,s);print("OK "..s) end
-local C=load("management/config",tmpFile)
+local C=load("management/config",tmpFile,R)
 check(C.score==205 and C.state=="on","首次默认值")
 for _,input in ipairs({"-1","206","4.2","","1e2","abc","NaN"," "}) do
     assert(not C.save(input,"on") and C.score==205)
 end
-check(C.save("105","off") and load("management/config",tmpFile).state=="off","设置持久化及非法输入")
+check(C.save("105","off") and load("management/config",tmpFile,R).state=="off","设置持久化及非法输入")
 assert(C.save("205","on"))
 local function obj(name,t)
     local o=t or {}
@@ -22,6 +22,7 @@ local function wrap(x) return {get=function()return x end} end
 function LoadAsset() return nil,false,false end
 EFindName={FNAME_Add=1}
 function FName(x) return x end
+function FText(x) return x end
 function StaticFindObject(path)
     if path=="/Script/AssetRegistry.Default__AssetRegistryHelpers" then
         return obj("helper",{GetAsset=function(_,a)
@@ -91,7 +92,7 @@ function StaticFindObject(k)
     if k:match("DT_MineralMaterial") then return tableData end
     if k:match("Curve_Score") then return curve end
 end
-local tea=load("gameplay/tea",R,C)
+local tea=load("gameplay/tea",R,C,load("core/drinks"))
 item.DefaultPrice=3000
 check(not pcall(tea.sync) and #shop.Goods==15,"旧版 3000 资源不能与新版脚本混用")
 item.DefaultPrice=5000
@@ -105,20 +106,42 @@ check(#shop.Goods==18 and not saved.data[item],"新档尚无商人库存表时�
 dialog.Map_Data_InteractiveEntity=knownMerchants
 tea.sync();tea.sync()
 check(#shop.Goods==18 and shop.Goods[16][good].DefaultPrice==5000 and shop.Goods[16][init]==3 and saved.data[item][stock]==3 and tea.active(char),"新茶 5000、库存 3 及当前效果")
-check(shop.Goods[17][good]==purity and saved.data[purity][stock]==3,"净澜茶独立供货")
+check(shop.Goods[17][good]==purity and saved.data[purity][stock]==3,"伯牙绝弦独立供货")
 check(not char.CurrentIndulgence and records.data[vars.Insight]==49,"旧档当日茶效转存后释放原版栏位")
 for id,drink in pairs({Insight=item,Purification=purity,Polish=polishItem}) do
     assert(drink["可与其他嗜好品混用"] and drink["混用服用记录"]==vars[id] and drink.DefaultPrice==5000)
 end
 check(not silver["可与其他嗜好品混用"] and not silver["混用服用记录"],"仅为三种茶绑定各自的服用日")
+do
+    local original=StaticFindObject
+    local code="en-US"
+    local lib=obj("locale",{GetCurrentLanguage=function()return {ToString=function()return code end} end})
+    function StaticFindObject(path)
+        if path:find("InternationalizationLibrary") then return lib end
+        return original(path)
+    end
+    check(R.refreshLanguage() and R.language=="en" and not R.refreshLanguage(),"语言变化时才刷新")
+    tea.sync()
+    check(item.Name=="Mingbaidao · Mango Pomelo Sago" and purity.Name=="Mingbaidao · Boya Juexian"
+        and polishItem.Name=="Mingbaidao · Taro Mochi Milk Tea" and item.Description:find("Mineral Sense")
+        and purity.Description:find("Quickening") and polishItem.Description:find("Repair Grease"),"英文饮品名称和描述")
+    local ok,msg=C.save("206","on")
+    check(not ok and msg:find("whole number") and C.score==205,"英文评分错误提示不改变设置")
+    code="fr";assert(R.refreshLanguage() and R.language=="en")
+    code="zh-Hant";assert(R.refreshLanguage() and R.language=="zh")
+    tea.sync()
+    check(item.Name=="茗百道·杨枝甘露" and purity.Name=="茗百道·伯牙绝弦" and polishItem.Name=="茗百道·芋泥麻薯牛乳茶"
+        and tea.active(char) and records.data[vars.Insight]==49 and #shop.Goods==18 and not silver.Name,"语言回退和切换不影响库存、记录和原版饮品")
+    StaticFindObject=original
+end
 clock.day=49
 check(not tea.effect(char),"次日失效")
 records:Add(vars.Purification,50)
 check(tea.effect(char)=="purification" and not tea.active(char),"净化不附带感知")
-check(shop.Goods[18][good]==polishItem and saved.data[polishItem][stock]==3,"凝玉茶独立供货")
+check(shop.Goods[18][good]==polishItem and saved.data[polishItem][stock]==3,"芋泥麻薯牛乳茶独立供货")
 clock.day=50
 records:Add(vars.Polish,51)
-check(tea.effect(char)=="polish" and not tea.active(char),"凝玉茶仅增强修复")
+check(tea.effect(char)=="polish" and not tea.active(char),"芋泥麻薯牛乳茶仅增强修复")
 saved.data[polishItem][stock]=2
 saved.data[purity][stock]=1
 saved.data[item][stock]=0;tea.reset();tea.sync()
@@ -168,6 +191,10 @@ do
     local P=load("gameplay/polish",R,tea)
     local widgets={color=function(c)return c end}
     local V=load("ui/polish",R,widgets,P)
+    R.language="en"
+    check(V.status({surface=0,inside=0.12,ratio=0.06})=="Surface 0.00%   Internal 12.00%   Total 6.00%"
+        and V.hint("grease",{})=="Hold to reach deeper","英文修复面板")
+    R.language="zh"
     local low,mid,high=V.appearance(0.08),V.appearance(0.25),V.appearance(0.26)
     check(low[2]>mid[2] and mid[2]>high[2] and low[1]==1 and high[1]==1
         and V.appearance(0.081)==mid and low[4]>0 and high[4]<1,
@@ -398,7 +425,7 @@ do
     for _,id in pairs(vars) do records:Add(id,clock.day+1) end
     save.InSaving=true;finish();save.InSaving=false
     C.state="off";finish();C.state="pending";finish();C.state="on"
-    check(values.WorkRange==5,"明眸茶、保存中和停用时不净化")
+    check(values.WorkRange==5,"杨枝甘露、保存中和停用时不净化")
     local function id()return actor.CurrentActivationEffectId:ToString()end
     actor.CurrentActivationEffectId=FName("OverallSell")
     assert(not pcall(finish) and values.OverallSell==66)
@@ -417,7 +444,7 @@ do
     local ctx=wrap({EstimateRows={GetChildrenCount=function()return 1 end,GetChildAt=function()return row end}})
     P.preview(ctx,nil,nil,wrap(false));assert(row.RedText)
     P.preview(ctx,nil,nil,wrap(true))
-    check(not row.RedText and text.val=="活化异常已抑制","净澜茶原版预览提示")
+    check(not row.RedText and text.val=="活化异常已抑制","伯牙绝弦原版预览提示")
     for _,id in pairs(vars) do records:Remove(id) end
     char.CurrentIndulgence=nil;FName=oldName;FText=before
 end
@@ -524,7 +551,12 @@ do
     records:Add(vars.Purification,51);records:Add(vars.Insight,51)
     local mixed,shades=render()
     check(#mixed==7 and mixed[6]==multiple[6] and mixed[7]=="活化异常已抑制" and shades[7]==W.green,
-        "明眸与净澜同用只提示一次已抑制，不改其他负值")
+        "感知与净化同用只提示一次已抑制，不改其他负值")
+    R.language="en"
+    local eng=render()
+    check(eng[1]:find("Recommended") and eng[3]:find("Finished") and eng[4]=="Estimated effects:"
+        and eng[7]=="Quickening Anomaly suppressed","英文估价与活化异常抑制")
+    R.language="zh"
     details={}
     check(render()[6]=="活化异常已抑制","叠加后无明细时不再提示随机异常")
     records:Remove(vars.Purification);records:Remove(vars.Insight)

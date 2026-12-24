@@ -89,9 +89,9 @@ end
 function F.begin(ore,key,signature)
     F.cancel()
     if not ore:IsValidFacetTarget() then return end
-    if signature=="" then return "暂无已解锁的标准切法" end
+    if signature=="" then return R.tr("暂无已解锁的标准切法","No standard facet methods unlocked") end
     local t=R.first("BP_FacetingTable_C")
-    if not t then return "刻面台尚未加载" end
+    if not t then return R.tr("刻面台尚未加载","Facet table is not ready") end
     if not R.valid(curve) then curve=R.load(R.asset("OreAndGem/FacetTable/Curve_ScoreToSellPrice")) end
     assert(R.valid(curve),"评分曲线尚未加载")
     local cfg=assert(R.first("BP_ConfigSubsystem_C"))
@@ -100,12 +100,12 @@ function F.begin(ore,key,signature)
     job={t=t,ore=ore,key=key,index=1,
         allowed=allowed,score=C.score,rank=F.rank(C.score,cfg),ticks=0,
         base=curve:GetFloatValue(100),factor=curve:GetFloatValue(C.score)}
-    return "正在计算推荐切法…"
+    return R.tr("正在计算推荐切法…","Calculating the recommended cut…")
 end
 local function evaluate(t,j)
     local list=t.EstimateWarmItems
     local i=j.index
-    if #list==0 then return "当前没有可用切法" end
+    if #list==0 then return R.tr("当前没有可用切法","No usable facet methods") end
     if i>#list then return true end
     if t.EstimateWarmNext<i then t:AdvanceFacetEstimateQueue() end
     if t.EstimateWarmNext<i then return end
@@ -174,33 +174,33 @@ local function finish(j,res)
     else
         R.log("facet / "..(msg or "没有适用的切法"))
     end
-    return j.key,best,msg or (not best and "没有适用的切法" or nil)
+    return j.key,best,msg or (not best and R.tr("没有适用的切法","No suitable facet method") or nil)
 end
 function F.tick()
     local j=job
     if not j then return end
     local t=j.t
     if not R.valid(j.ore) or not R.valid(t) or j.ore.Calculating or C.state~="on" or C.score~=j.score
-        or not j.ore:IsValidFacetTarget() then F.cancel();return j.key,nil,"预览已取消" end
+        or not j.ore:IsValidFacetTarget() then F.cancel();return j.key,nil,R.tr("预览已取消","Preview cancelled") end
     j.ticks=j.ticks+1
-    if j.ticks*F.interval>15000 then return finish(j,"估价超时，请重新选中原石") end
+    if j.ticks*F.interval>15000 then return finish(j,R.tr("估价超时，请重新选中原石","Estimate timed out. Select the raw gem again.")) end
     if not j.preview then
         if not available(t) then
-            if j.ticks*F.interval>1500 then
+        if j.ticks*F.interval>1500 then
                 R.log(("waiting / state=%s stone=%s preview=%s pending=%s"):format(
                     tostring(t.State),tostring(R.valid(t.FacetStone)),tostring(R.valid(t.EstimateStone)),tostring(t.FacetEstimatePending)))
                 F.cancel()
-                return j.key,nil,"等待刻面台空闲…",true
+                return j.key,nil,R.tr("等待刻面台空闲…","Waiting for the facet table…"),true
             end
             return
         end
         j.cursor=t.EstimateWarmNext
         withTarget(j,function(actor) actor:StartFacetEstimateQueue() end)
         if R.valid(t.EstimateStone) then j.preview=t.EstimateStone:GetAddress() end
-        if not j.preview then return finish(j,"暂时无法生成刻面预览") end
+        if not j.preview then return finish(j,R.tr("暂时无法生成刻面预览","Unable to create facet preview")) end
         return
     end
-    if not owned(j) then return finish(j,"刻面台已切换目标") end
+    if not owned(j) then return finish(j,R.tr("刻面台已切换目标","Facet table target changed")) end
     local done=withTarget(j,function(actor) return evaluateBatch(actor,j) end)
     if done then return finish(j,done) end
 end

@@ -63,12 +63,12 @@ function V.abilityRows(pc,r,estimate,row)
     local entries=R.try("abilities",abilities,pc,r,estimate) or {}
     local purified=r.activation and T.active(R.first("BP_CharacterSubsystem_C"),"purification")
     local anomaly=false
-    row("预估能力：",nil,12,4,4)
+    row(R.tr("预估能力：","Estimated effects:"),nil,12,4,4)
     for _,entry in ipairs(entries) do
         local value=entry.value~="" and ("    "..entry.value) or ""
         local line=entry.name..value
         if purified and entry.activation then
-            if not anomaly then row("活化异常已抑制",W.green,12,2) end
+            if not anomaly then row(R.tr("活化异常已抑制","Quickening Anomaly suppressed"),W.green,12,2) end
             anomaly=true
         elseif entry.warning and entry.value=="" then
             anomaly=true
@@ -77,10 +77,10 @@ function V.abilityRows(pc,r,estimate,row)
             row(line,nil,compactSize(line),2,5)
         end
     end
-    if #entries==0 then row("暂无明细",W.muted) end
+    if #entries==0 then row(R.tr("暂无明细","No details"),W.muted) end
     if r.activation and not anomaly then
-        if purified then row("活化异常已抑制",W.green)
-        else row("活化可能产生随机负面效果",W.red) end
+        if purified then row(R.tr("活化异常已抑制","Quickening Anomaly suppressed"),W.green)
+        else row(R.tr("活化可能产生随机负面效果","Quickening may cause a random penalty"),W.red) end
     end
 end
 function V.describe(r,inline,eligible,estimate,message,row)
@@ -89,30 +89,30 @@ function V.describe(r,inline,eligible,estimate,message,row)
     if n>0 and not single then
         if n>1 then
             local total=r.complete and "   ≈"..money(r.total) or ""
-            local header=("矿物感知 · %d颗   %dg%s"):format(n,r.weight,total)
+            local header=(R.tr("矿物感知 · %d颗   %dg%s","Mineral Sense · %d stones   %dg%s")):format(n,r.weight,total)
             heading(row,header)
         end
         for _,x in ipairs(r.groups) do
-            local name=(x.active and "活化 " or "")..x.quality.." "..x.name
+            local name=(x.active and R.tr("活化 ","Quickened ") or "")..x.quality.." "..x.name
             local price=x.price and "  ≈"..money(x.price) or ""
-            local damage=x.damage and x.damage>0 and ("  损%.1f%%"):format(x.damage*100) or ""
+            local damage=x.damage and x.damage>0 and (R.tr("  损%.1f%%","  Dmg %.1f%%")):format(x.damage*100) or ""
             local line=("%s  %dg%s%s"):format(name,x.weight,price,damage)
             row(line,nil,compactSize(line),3,x.grade)
         end
     elseif n==0 and not eligible then
-        row("未识别到原石",W.muted,12,4)
+        row(R.tr("未识别到原石","No raw gems identified"),W.muted,12,4)
     end
     if message then row(message,W.muted,12,4) end
     if not estimate then return end
-    heading(row,"推荐 · "..estimate.method)
+    heading(row,R.tr("推荐 · ","Recommended · ")..estimate.method)
     local rank=estimate.rank or ""
     if type(rank)~="string" then rank=rank:ToString() end
-    local retained=estimate.retention and ("   保留%.1f%%"):format(estimate.retention*100) or ""
-    local weight=("%d分 %s   %.1fg%s"):format(estimate.score,rank,estimate.weight,retained)
+    local retained=estimate.retention and (R.tr("   保留%.1f%%","   Retain %.1f%%")):format(estimate.retention*100) or ""
+    local weight=R.tr("%d分 %s   %.1fg%s","%d pts %s   %.1fg%s"):format(estimate.score,rank,estimate.weight,retained)
     row(weight,W.white,compactSize(weight),2)
     local delta=estimate.delta
     local change=delta and ("   ("..(delta>0 and "+" or "")..money(delta)..")") or ""
-    local quote="成品 ≈"..money(estimate.price)..change
+    local quote=R.tr("成品 ≈","Finished ≈")..money(estimate.price)..change
     row(quote,delta and delta<0 and W.red or W.green,compactSize(quote),2)
 end
 function V.show(pc,card,r,estimate,message,eligible)

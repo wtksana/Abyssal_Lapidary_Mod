@@ -1,11 +1,6 @@
-local R,C=...
+local R,C,teas=...
 local T={}
 local prefix="CharacterAndItem/ItemSystem/Items/Indulgence/Indulgence_"
-local teas={
-    {key="insight",label="深渊明眸茶",id="AbyssalTea_Insight",price=5000,stock=3},
-    {key="purification",label="深渊净澜茶",id="AbyssalTea_Purification",price=5000,stock=3},
-    {key="polish",label="深渊凝玉茶",id="AbyssalTea_Polish",price=5000,stock=3}
-}
 local teaShop=R.asset("Narrative/InteractiveEntities/ItemMerchant/DAs/茶商/ItemMerchant_Tea")
 local f={
     asset="DA_Item_44_1861D4CF4AF694B8437B3CBF8326E5C5",
@@ -26,14 +21,24 @@ local mixable,recordKey="可与其他嗜好品混用","混用服用记录"
 local shop,reported,blocked
 function T.reset()
     shop,reported=nil,nil
-    for _,tea in ipairs(teas) do tea.item,tea.record=nil,nil end
+    for _,tea in ipairs(teas) do tea.item,tea.record,tea.language=nil,nil,nil end
 end
 function T.prime()
     for _,tea in ipairs(teas) do
-        if not R.valid(tea.item) then tea.item=R.load(R.asset(prefix..tea.id)) end
+        local text=tea[R.language] or tea.en
+        tea.label=text[1]
+        if not R.valid(tea.item) then
+            tea.item=R.load(R.asset(prefix..tea.id))
+            tea.language=nil
+        end
         local item=tea.item
         assert(R.valid(item) and R.name(item:GetClass())=="BPPDA_Item_Indulgence_C"
             and R.name(item)=="Indulgence_"..tea.id,tea.label.."资产未挂载，请核对资源包")
+        if tea.language~=R.language then
+            item.Name=FText(text[1])
+            item.Description=FText(text[2])
+            tea.language=R.language
+        end
         if not R.valid(tea.record) then
             tea.record=R.load(R.asset("Narrative/StoryVariables/StoryVar_"..tea.id))
         end
@@ -204,14 +209,14 @@ end
 local function count(character,item)
     local result={}
     character:GetNumOfItem(item,result)
-    assert(type(result.Num)=="number" and result.Num>=0,"无法核对当前库存")
+    assert(type(result.Num)=="number" and result.Num>=0,R.tr("无法核对当前库存","Cannot verify inventory."))
     return result.Num
 end
 function T.clean()
-    assert(C.state=="pending" and not R.busy(),"须读档并结束存读档操作")
+    assert(C.state=="pending" and not R.busy(),R.tr("须读档并结束存读档操作","Load a save and wait for saving or loading to finish."))
     T.load()
-    local c=assert(R.first("BP_CharacterSubsystem_C"),"请先读档")
-    local dialogue=assert(R.first("BP_DialogueSubsystem_C"),"对话系统未就绪")
+    local c=assert(R.first("BP_CharacterSubsystem_C"),R.tr("请先读档","Load a save first."))
+    local dialogue=assert(R.first("BP_DialogueSubsystem_C"),R.tr("对话系统未就绪","Dialogue system not ready."))
     local map=stockMap(dialogue)
     local counts={}
     for i,tea in ipairs(teas) do counts[i]=count(c,tea.item) end
@@ -223,16 +228,16 @@ function T.clean()
         if num>0 then
             local result={}
             c:ModifyItemWithNum(item,-num,true,result)
-            assert(count(c,item)==0,"物品清理失败，请勿保存")
+            assert(count(c,item)==0,R.tr("物品清理失败，请勿保存","Could not remove items. Do not save."))
         end
         if R.same(c.CurrentIndulgence,item) then c.CurrentIndulgence=nil end
         local records=dialogue.StoryVariables
         if records:Contains(tea.record) then records:Remove(tea.record) end
-        assert(not records:Contains(tea.record),"服用记录清理失败，请勿保存")
+        assert(not records:Contains(tea.record),R.tr("服用记录清理失败，请勿保存","Could not clear drink records. Do not save."))
         if map and existing(map,item) then map:Remove(item) end
-        assert((not map or not existing(map,item)) and not R.same(c.CurrentIndulgence,item),"清理未完成，请勿保存")
+        assert((not map or not existing(map,item)) and not R.same(c.CurrentIndulgence,item),R.tr("清理未完成，请勿保存","Cleanup incomplete. Do not save."))
         R.log("cleaned "..tea.key..", count="..num)
     end
-    return "当前档已清理，请另存并逐档处理。退出游戏后运行 EXE 卸载。"
+    return R.tr("当前档已清理，请另存并逐档处理。退出游戏后运行 EXE 卸载。","Save to a new slot. Repeat for other saves, then quit and run the installer to uninstall.")
 end
 return T

@@ -1,7 +1,11 @@
 local R=...
 local M={}
 local data
-local grades={"粗劣","普通","优良","卓越","完美","绝品"}
+local zhGrades={"粗劣","普通","优良","卓越","完美","绝品"}
+local enGrades={"Crude","Ordinary","Fine","Superb","Perfect","Exquisite"}
+local function grade(q)
+    return (R.language=="zh" and zhGrades or enGrades)[q] or R.tr("品质未知","Unknown quality")
+end
 local function str(s)
     if type(s)=="string" then return s end
     return s:ToString()
@@ -55,7 +59,7 @@ function M.scan(ore)
         if price then r.total=r.total+price else r.complete=false end
         if info.bAnomalyVariant then r.activation=true end
         if m.index==output.Index_MaxVoxelNum then r.majorName=id end
-        r.groups[#r.groups+1]={name=m.label,id=#r.groups+1,grade=q,quality=grades[q] or "品质未知",
+        r.groups[#r.groups+1]={name=m.label,id=#r.groups+1,grade=q,quality=grade(q),
             weight=w,price=price,active=info.bAnomalyVariant,damage=counts[m.index]==w and damage[m.index] or nil}
         known=known+w
     end)
