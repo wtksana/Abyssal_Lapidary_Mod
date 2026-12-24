@@ -121,6 +121,9 @@ C.state="on"
 do
     local P=load("gameplay/polish",R,tea)
     local V=load("ui/polish",R,{},P)
+    local low,high=V.appearance(0.1),V.appearance(0.9)
+    check(low[1]==1 and high[1]==1 and high[2]<low[2] and high[4]>low[4],
+        "热区颜色随实际破损从淡黄变橙红并增强")
     local function details(t)
         local m=map(t)
         function m:Contains(k) return t[k]~=nil end
@@ -247,7 +250,7 @@ do
     local aim=obj("handler",{HasExactOreHit=function()return true end,GetToolTraceHit=function()
         return {ImpactPoint={X=-1.5,Y=-1,Z=-1},ImpactNormal={X=-1,Y=0,Z=0},bBlockingHit=true}
     end})
-    check(V.aim(cached,world,aim)==0 and V.hint("stone",cached,0.5,0):find("落点附近 0.00%%"),
+    check(V.aim(cached,world,aim)==0 and V.hint("stone",cached,0.5,0):find("准星落点 0.00%%"),
         "已修复落点不吸附到邻近的破损处")
     P.reset()
     assert(not V.hint("grease",sample):find("×"))

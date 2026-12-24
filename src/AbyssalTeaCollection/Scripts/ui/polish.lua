@@ -132,7 +132,7 @@ function V.visible(p,eye,occupied,span)
         if tz==t then k=k+kz;tz=tz+sz end
         if occupied[k] then return end
     end
-    return {X=p.x+a,Y=p.y+b,Z=p.z+c}
+    return {X=p.x+a,Y=p.y+b,Z=p.z+c},face
 end
 -- 用实际工具命中点附近的外层格读数，保留已修复格，避免吸附到旁边的高损伤点。
 function V.aim(sample,world,handling)
@@ -166,58 +166,71 @@ local function create(pc,ore,kind)
     slot:SetPosition({X=0,Y=0})
     w:AddToViewport(42)
     w:SetVisibility(3)
-    return {w=w,canvas=canvas,ore=ore,kind=kind,world=ore.CurrentVoxelWorld,labels={},status=status,note=note,age=0}
+    return {w=w,canvas=canvas,ore=ore,kind=kind,world=ore.CurrentVoxelWorld,tiles={},status=status,note=note,age=0}
 end
-local function mark(v,i,x,y,damage)
-    local dot=v.labels[i]
-    if not dot then
-        local w=W.text(v.w,"◇",15)
-        w:SetAutoWrapText(false)
-        w:SetShadowOffset({X=0,Y=1})
-        w:SetShadowColorAndOpacity(W.color({0.08,0.025,0,0.65}))
+local function appearance(damage)
+    return {1,0.93-0.82*damage,0.31-0.23*damage,0.22+0.48*damage}
+end
+V.appearance=appearance
+local function paint(v,i,x,y,size,damage)
+    local tile=v.tiles[i]
+    if not tile then
+        local w=W.make(v.w,"Border")
+        w:SetPadding({Left=0,Right=0,Top=0,Bottom=0})
         local slot=v.canvas:AddChildToCanvas(w)
-        slot:SetAutoSize(true)
+        slot:SetAutoSize(false)
         slot:SetAlignment({X=0.5,Y=0.5})
-        dot={w=w,slot=slot}
-        v.labels[i]=dot
+        tile={w=w,slot=slot}
+        v.tiles[i]=tile
     end
-    if dot.damage~=damage then
-        local color={1,0.93-0.82*damage,0.31-0.23*damage,0.74+0.22*damage}
-        dot.w:SetColorAndOpacity({SpecifiedColor=W.color(color),ColorUseRule=0})
-        dot.damage=damage
-    end
-    dot.w:SetVisibility(3)
-    dot.slot:SetPosition({X=x,Y=y})
+    tile.w:SetBrushColor(W.color(appearance(damage)))
+    tile.slot:SetPosition({X=x,Y=y})
+    tile.slot:SetSize({X=size,Y=size})
+    tile.w:SetVisibility(3)
 end
-local function separated(used,x,y)
-    for _,pos in ipairs(used) do
-        if (pos.x-x)^2+(pos.y-y)^2<46^2 then return false end
+local function screenPoint(pc,scale,world,pos)
+    local out={}
+    if not pc:ProjectWorldLocationToScreen(world:LocalToGlobalFloatBP(pos),out,false) then return end
+    return {X=out.X/scale,Y=out.Y/scale}
+end
+local function patchSize(pc,scale,world,pos,face,center)
+    local x,y,z=pos.X,pos.Y,pos.Z
+    local a,b
+    if face[1]~=0 then
+        a=screenPoint(pc,scale,world,{X=x,Y=y+0.5,Z=z})
+        b=screenPoint(pc,scale,world,{X=x,Y=y,Z=z+0.5})
+    elseif face[2]~=0 then
+        a=screenPoint(pc,scale,world,{X=x+0.5,Y=y,Z=z})
+        b=screenPoint(pc,scale,world,{X=x,Y=y,Z=z+0.5})
+    else
+        a=screenPoint(pc,scale,world,{X=x+0.5,Y=y,Z=z})
+        b=screenPoint(pc,scale,world,{X=x,Y=y+0.5,Z=z})
     end
-    return true
+    if not a or not b then return 8 end
+    local da=math.sqrt((a.X-center.X)^2+(a.Y-center.Y)^2)*2
+    local db=math.sqrt((b.X-center.X)^2+(b.Y-center.Y)^2)*2
+    return math.max(4,math.min(24,math.min(da,db)*0.76))
 end
 function V.draw(v,pc)
-    local used={}
+    local used,worst=0
     local layout=StaticFindObject("/Script/UMG.Default__WidgetLayoutLibrary")
     local scale=layout:GetViewportScale(pc)
     local camera=v.world:GlobalToLocalFloatBP(pc.PlayerCameraManager:GetCameraLocation())
     local eye={X=camera.X,Y=camera.Y,Z=camera.Z}
     for _,p in ipairs(v.sample.points) do
-        if #used>=3 then break end
-        local face=V.visible(p,eye,v.sample.occupied,v.sample.span)
+        if used>=800 then break end
+        local face,normal=V.visible(p,eye,v.sample.occupied,v.sample.span)
         if face then
-            local screen={}
-            local pos=v.world:LocalToGlobalFloatBP(face)
-            if pc:ProjectWorldLocationToScreen(pos,screen,false) then
-                local x,y=screen.X/scale,screen.Y/scale
-                if separated(used,x,y) then
-                    used[#used+1]={x=x,y=y,d=p.d}
-                    mark(v,#used,x,y,p.d)
-                end
+            local screen=screenPoint(pc,scale,v.world,face)
+            if screen then
+                used=used+1
+                paint(v,used,screen.X,screen.Y,patchSize(pc,scale,v.world,face,normal,screen),p.d)
+                if not worst or p.d>worst then worst=p.d end
             end
         end
     end
-    for i=#used+1,#v.labels do v.labels[i].w:SetVisibility(1) end
-    return used[1] and used[1].d
+    for i=used+1,#v.tiles do v.tiles[i].w:SetVisibility(1) end
+    return worst
 end
 local function pct(d)
     if not d then return "—" end
@@ -238,8 +251,8 @@ function V.hint(kind,sample,worst,aim)
     if not sample.surface then return "当前仅能读取总破损率" end
     if sample.surface==0 then return "表面已完好" end
     if not worst then return "转动宝石查看其他面" end
-    local label="可见最重 "..pct(worst)
-    return aim and ("落点附近 "..pct(aim).."   "..label) or ("◇  "..label)
+    local label="可见表面热区由淡黄到红表示轻重"
+    return aim and ("准星落点 "..pct(aim).."   "..label) or label
 end
 function V.close()
     local previous=view
