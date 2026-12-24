@@ -132,7 +132,7 @@ function V.visible(p,eye,occupied,span)
         if tz==t then k=k+kz;tz=tz+sz end
         if occupied[k] then return end
     end
-    return {X=p.x+a,Y=p.y+b,Z=p.z+c},face
+    return {X=p.x+a,Y=p.y+b,Z=p.z+c}
 end
 -- 用实际工具命中点附近的外层格读数，保留已修复格，避免吸附到旁边的高损伤点。
 function V.aim(sample,world,handling)
@@ -168,84 +168,84 @@ local function create(pc,ore,kind)
     w:SetVisibility(3)
     return {w=w,canvas=canvas,ore=ore,kind=kind,world=ore.CurrentVoxelWorld,tiles={},status=status,note=note,age=0}
 end
-local function appearance(damage)
-    local fill={0.04+0.96*damage,0.84-0.72*damage,1-0.08*damage,0.60+0.16*damage}
-    local outline={0.012,0.025,0.035,0.96}
-    local edge={0.92,0.98,1,0.98}
-    return fill,outline,edge
+-- 恢复原来的三档颜色和分散标点，方块尺寸不随单格投影放大。
+local colors={{1,0.84,0.14,0.65},{1,0.43,0.05,0.68},{1,0.09,0.035,0.72}}
+local outline={0.016,0.010,0.007,0.78}
+function V.appearance(damage)
+    return colors[damage>0.25 and 3 or damage>0.08 and 2 or 1]
 end
-V.appearance=appearance
-local function layer(v)
-    local w=W.make(v.w,"Border")
-    w:SetPadding({Left=0,Right=0,Top=0,Bottom=0})
-    local slot=v.canvas:AddChildToCanvas(w)
+local size,spacing=10,15
+local function marker(v)
+    local box=W.make(v.w,"CanvasPanel")
+    local slot=v.canvas:AddChildToCanvas(box)
     slot:SetAutoSize(false)
     slot:SetAlignment({X=0.5,Y=0.5})
-    return {w=w,slot=slot}
+    slot:SetSize({X=size,Y=size})
+    -- 四边与中心分别绘制，避免整块深色底板遮住宝石纹理。
+    local function rect(x,y,width,height,color)
+        local w=W.make(v.w,"Border")
+        local s=box:AddChildToCanvas(w)
+        s:SetAutoSize(false)
+        s:SetPosition({X=x,Y=y})
+        s:SetSize({X=width,Y=height})
+        if color then w:SetBrushColor(W.color(color)) end
+        return w
+    end
+    local inner=size-2
+    rect(0,0,size,1,outline)
+    rect(0,size-1,size,1,outline)
+    rect(0,1,1,inner,outline)
+    rect(size-1,1,1,inner,outline)
+    return {w=box,slot=slot,fill=rect(1,1,inner,inner)}
 end
-local function place(tile,x,y,size,color)
-    tile.w:SetBrushColor(W.color(color))
-    tile.slot:SetPosition({X=x,Y=y})
-    tile.slot:SetSize({X=size,Y=size})
-    tile.w:SetVisibility(3)
-end
-local function paint(v,i,x,y,size,damage)
+local function paint(v,i,x,y,damage)
     local tile=v.tiles[i]
     if not tile then
-        tile={outline=layer(v),edge=layer(v),fill=layer(v)}
+        tile=marker(v)
         v.tiles[i]=tile
     end
-    local fill,outline,edge=appearance(damage)
-    place(tile.outline,x,y,size+5,outline)
-    place(tile.edge,x,y,size+2,edge)
-    place(tile.fill,x,y,size,fill)
-end
-local function screenPoint(pc,scale,world,pos)
-    local out={}
-    if not pc:ProjectWorldLocationToScreen(world:LocalToGlobalFloatBP(pos),out,false) then return end
-    return {X=out.X/scale,Y=out.Y/scale}
-end
-local function patchSize(pc,scale,world,pos,face,center)
-    local x,y,z=pos.X,pos.Y,pos.Z
-    local a,b
-    if face[1]~=0 then
-        a=screenPoint(pc,scale,world,{X=x,Y=y+0.5,Z=z})
-        b=screenPoint(pc,scale,world,{X=x,Y=y,Z=z+0.5})
-    elseif face[2]~=0 then
-        a=screenPoint(pc,scale,world,{X=x+0.5,Y=y,Z=z})
-        b=screenPoint(pc,scale,world,{X=x,Y=y,Z=z+0.5})
-    else
-        a=screenPoint(pc,scale,world,{X=x+0.5,Y=y,Z=z})
-        b=screenPoint(pc,scale,world,{X=x,Y=y+0.5,Z=z})
+    local color=V.appearance(damage)
+    if tile.color~=color then
+        tile.fill:SetBrushColor(W.color(color))
+        tile.color=color
     end
-    if not a or not b then return 8 end
-    local da=math.sqrt((a.X-center.X)^2+(a.Y-center.Y)^2)*2
-    local db=math.sqrt((b.X-center.X)^2+(b.Y-center.Y)^2)*2
-    return math.max(4,math.min(24,math.min(da,db)*0.76))
+    tile.slot:SetPosition({X=x,Y=y})
+    tile.w:SetVisibility(3)
+end
+-- 相邻网格边缘的两个点也要留出间隙，优先保留重损位置。
+local function reserve(grid,x,y)
+    local cell=math.floor(x/spacing)*65536+math.floor(y/spacing)
+    for i=-1,1 do
+        for j=-1,1 do
+            local other=grid[cell+i*65536+j]
+            if other and math.abs(other.x-x)<spacing and math.abs(other.y-y)<spacing then return false end
+        end
+    end
+    grid[cell]={x=x,y=y}
+    return true
 end
 function V.draw(v,pc)
-    local used,worst=0
+    local used,worst,grid=0,nil,{}
     local layout=StaticFindObject("/Script/UMG.Default__WidgetLayoutLibrary")
     local scale=layout:GetViewportScale(pc)
     local camera=v.world:GlobalToLocalFloatBP(pc.PlayerCameraManager:GetCameraLocation())
     local eye={X=camera.X,Y=camera.Y,Z=camera.Z}
     for _,p in ipairs(v.sample.points) do
-        if used>=800 then break end
-        local face,normal=V.visible(p,eye,v.sample.occupied,v.sample.span)
+        if used>=96 then break end
+        local face=V.visible(p,eye,v.sample.occupied,v.sample.span)
         if face then
-            local screen=screenPoint(pc,scale,v.world,face)
-            if screen then
-                used=used+1
-                paint(v,used,screen.X,screen.Y,patchSize(pc,scale,v.world,face,normal,screen),p.d)
-                if not worst or p.d>worst then worst=p.d end
+            local screen={}
+            if pc:ProjectWorldLocationToScreen(v.world:LocalToGlobalFloatBP(face),screen,false) then
+                local x,y=screen.X/scale,screen.Y/scale
+                if reserve(grid,x,y) then
+                    used=used+1
+                    paint(v,used,x,y,p.d)
+                    worst=worst or p.d
+                end
             end
         end
     end
-    for i=used+1,#v.tiles do
-        v.tiles[i].outline.w:SetVisibility(1)
-        v.tiles[i].edge.w:SetVisibility(1)
-        v.tiles[i].fill.w:SetVisibility(1)
-    end
+    for i=used+1,#v.tiles do v.tiles[i].w:SetVisibility(1) end
     return worst
 end
 local function pct(d)
@@ -267,7 +267,7 @@ function V.hint(kind,sample,worst,aim)
     if not sample.surface then return "当前仅能读取总破损率" end
     if sample.surface==0 then return "表面已完好" end
     if not worst then return "转动宝石查看其他面" end
-    local label="可见表面热区由淡黄到红表示轻重"
+    local label="黄 → 橙 → 红  ·  表面损伤由轻到重"
     return aim and ("准星落点 "..pct(aim).."   "..label) or label
 end
 function V.close()

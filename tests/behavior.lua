@@ -120,12 +120,12 @@ check(not saved.data[item] and not saved.data[purity] and not saved.data[polishI
 C.state="on"
 do
     local P=load("gameplay/polish",R,tea)
-    local V=load("ui/polish",R,{},P)
-    local low,dark,light=V.appearance(0.1)
-    local high=V.appearance(0.9)
-    check(low[3]>low[1] and high[1]>low[1] and high[2]<low[2]
-        and dark[1]<0.02 and light[1]>0.9 and low[4]>0.5,
-        "热区采用高对比深浅双描边并保留随破损变化的冷色填充")
+    local widgets={color=function(c)return c end}
+    local V=load("ui/polish",R,widgets,P)
+    local low,mid,high=V.appearance(0.08),V.appearance(0.25),V.appearance(0.26)
+    check(low[2]>mid[2] and mid[2]>high[2] and low[1]==1 and high[1]==1
+        and V.appearance(0.081)==mid and low[4]>0 and high[4]<1,
+        "恢复黄橙红三档，检查 8% 和 25% 分界及半透明填充")
     local function details(t)
         local m=map(t)
         function m:Contains(k) return t[k]~=nil end
@@ -245,6 +245,50 @@ do
     check(sample.ratio==0.5 and sample.surface==0.5 and sample.inside==0.5 and #sample.points==26 and
         front.X==1.5 and not V.visible(cell(sample,-1,0,0),eye,sample.occupied,sample.span),
         "仅投影外露面，排除中心和背面")
+    do
+        local function mockWidget()
+            local w={children={}}
+            function w:SetBrushColor(c) self.color=c end
+            function w:SetVisibility(n) self.visibility=n end
+            function w:AddChildToCanvas(child)
+                self.children[#self.children+1]=child
+                child.slot={SetAutoSize=function()end,SetAlignment=function()end,
+                    SetPosition=function(slot,p)slot.pos=p end,SetSize=function(slot,p)slot.size=p end}
+                return child.slot
+            end
+            return w
+        end
+        widgets.make=mockWidget
+        local find=StaticFindObject
+        StaticFindObject=function(k)
+            if k:find("WidgetLayoutLibrary") then return {GetViewportScale=function()return 2 end} end
+            return find(k)
+        end
+        local points={}
+        for i=1,102 do
+            points[i]={x=0,y=i==1 and 14 or (i-1)*15,z=0,d=i==1 and 0.9 or 0.1,
+                faces={{1,0,0}},k=i}
+        end
+        local v={world=world,canvas=mockWidget(),tiles={},sample={points=points,occupied={},span=1}}
+        local pc={PlayerCameraManager={GetCameraLocation=function()return {X=10000,Y=0,Z=0} end}}
+        function pc:ProjectWorldLocationToScreen(p,out) out.X=2*p.Y;out.Y=50;return true end
+        assert(V.draw(v,pc)==0.9)
+        local first=v.tiles[1]
+        check(#v.tiles==96 and first.slot.pos.X==14 and v.tiles[2].slot.pos.X==30
+            and first.slot.size.X==10 and first.slot.size.Y==10 and first.fill.color==high,
+            "最多 96 个固定尺寸方块，跨网格重叠时保留较重位置")
+        local border=first.w.children
+        check(#border==5 and border[1].color[1]<0.02 and border[1].slot.size.Y==1
+            and border[3].slot.size.X==1 and first.fill.slot.size.X==8 and first.fill.slot.size.Y==8,
+            "四边细描边与透明中心分开绘制")
+        v.sample.points={points[3]}
+        V.draw(v,pc)
+        check(first.fill.color==mid and v.tiles[2].w.visibility==1 and #v.canvas.children==96,
+            "复用方块并在损伤减少时隐藏多余标记")
+        v.sample.points={}
+        assert(not V.draw(v,pc) and first.w.visibility==1)
+        StaticFindObject=find
+    end
     voxels[14].d=1;voxels[1].d=0
     local cached=V.sample(ctl,sample)
     check(cached.ratio==0.5 and cached.inside==1 and cached.surface==12.5/26 and #cached.points==25,

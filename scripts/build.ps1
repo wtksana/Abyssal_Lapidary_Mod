@@ -35,4 +35,4 @@ try {
     }
 } finally { if($archive){$archive.Dispose()};$stream.Dispose() }
 dotnet publish installer -c Release -o dist -p:NuGetAudit=false
-Get-FileHash 'dist\AbyssalTeaCollection-Setup-v1.1.4.exe' | Format-List
+Get-FileHash 'dist\AbyssalTeaCollection-Setup-v1.1.5.exe' | Format-List
