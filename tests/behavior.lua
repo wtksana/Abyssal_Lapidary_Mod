@@ -167,31 +167,58 @@ do
         if k:match("VoxelGCMC") then return {GetVoxelMaterialDamagedFromUV2X=function(_,d)return d end} end
         return old(k)
     end
-    local hit={bBlockingHit=true,ImpactPoint={X=0,Y=0,Z=0},Location={X=0,Y=0,Z=0}}
+    local hit={bBlockingHit=true,ImpactNormal={X=-1,Y=0,Z=0},ImpactPoint={X=0,Y=0,Z=0},Location={X=0,Y=0,Z=0}}
     local t=details({RepairMinimumDamage="0.08",RequiredConsumableType="RepairGreaseCan"})
     local can=details({RepairGreaseLimit="0.9"})
     local count,repaired,more,did,corrupt,depth=0,0,true,true,false
+    local offsets={}
     function tool:ActualWork()
         count=count+1;assert(count<100)
         local args={false,wrap(world),false,wrap(hit),wrap(t),wrap(can),false,false,false,
             wrap(repaired),wrap(more),wrap(did),wrap(corrupt)}
         P.beforeInjection(table.unpack(args))
-        depth=hit.ImpactPoint.X
+        local p=hit.ImpactPoint
+        depth=p.X
+        offsets[#offsets+1]={x=p.X,y=p.Y,z=p.Z}
         P.afterInjection(table.unpack(args))
-        assert(hit.ImpactPoint.X==0 and hit.Location.X==0)
+        assert(hit.ImpactPoint.X==0 and hit.ImpactPoint.Z==0 and hit.Location.X==0 and hit.Location.Y==0 and hit.Location.Z==0)
         P.afterWork(wrap(tool))
     end
+    can.data.RepairMinimumDamage="0.08"
+    repaired=1
+    for i=1,8 do tool:ActualWork() end
+    local dirs,center={},0
+    for _,v in ipairs(offsets) do
+        assert(v.x==0)
+        local r=math.sqrt(v.y*v.y+v.z*v.z)
+        if r==0 then center=center+1 else
+            assert(math.abs(r-1.5)<1e-6)
+            dirs[("%.2f %.2f"):format(v.y,v.z)]=true
+        end
+    end
+    local nr=0
+    for _ in pairs(dirs) do nr=nr+1 end
+    check(count==16 and nr==12 and center==4,"双速注射的 16 次处理覆盖中心与 12 个方向，最大半径约 3 格")
+    P.reset();gap=true;offsets={}
+    for i=1,8 do tool:ActualWork() end
+    for _,p in ipairs(offsets) do assert(p.y==0 and p.z==0) end
+    check(#offsets==16,"侧向空隙阻止扩散")
+    P.reset();gap=false;count=0;repaired=0
     for _,n in ipairs({10,8,5,3,0,0}) do
         can.data.RepairMinimumDamage=tostring(n/100)
         can.data.RepairGreaseLimit=tostring(1-n/100)
         local prev=count
         tool:ActualWork()
-        assert(count==prev+2 and P.limit==n/100 and depth>=2)
+        assert(count==prev+2 and P.limit==n/100 and depth==0)
         assert(can.data.RepairMinimumDamage==tostring(n/100) and t.data.RepairMinimumDamage=="0.08")
     end
     check(count==12,"六档修补脂只加速一次，跟随罐体下限并还原接触点")
+    P.reset();offsets={}
+    for i=1,7 do tool:ActualWork() end
+    check(offsets[13].x==0 and offsets[14].x==2,"跳过已修好方向，整圈完成后才深入两格")
     gap=true;tool:ActualWork();assert(depth==0)
-    gap=false;repaired=1;tool:ActualWork();assert(depth>0)
+    gap=false;for i=1,7 do tool:ActualWork() end
+    repaired=1;tool:ActualWork();assert(depth>0)
     hit.ImpactPoint.Y=3;tool:ActualWork()
     check(depth==0,"遇空隙停止深入，瞄准新位置从表面开始")
     count=0;more=false;tool:ActualWork();more=true

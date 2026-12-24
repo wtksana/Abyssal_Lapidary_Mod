@@ -162,7 +162,7 @@ function V.tick(pc)
         if P.limit then
             note=((P.depth or 0)>0 and "深入修补中" or "修补中")..("  ·  脂罐下限 %.0f%%  ·  速度 ×2"):format(P.limit*100)
         else
-            note="持续注射可深入修补  ·  速度 ×2"
+            note="持续注射可深入修补  ·  速度 ×2  ·  覆盖半径约 ×2"
         end
     end
     if note~=v.hint then v.note:SetText(FText(note));v.hint=note end

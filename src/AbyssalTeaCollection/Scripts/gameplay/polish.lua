@@ -73,6 +73,38 @@ local function offset(world,impact,cam,layer)
     for i,v in ipairs(samples) do if i>1 and v:get().Value>=0 then return end end
     return world:LocalToGlobalFloatBP({X=p.X+x*layer,Y=p.Y+y*layer,Z=p.Z+z*layer})
 end
+-- 原版注射横截面半径约 1.5 格。每四次覆盖中心和三个方向，四组扫完一圈。
+-- 复用原有处理次数，不额外调用注射或改动耗材、穿透和品质参数。
+local sweep={false,0,4,8,false,6,10,2,false,3,7,11,false,9,1,5}
+local function spread(world,point,normal,sector)
+    if not sector or not normal then return end
+    local p=world:GlobalToLocalFloatBP(point)
+    local tip=world:GlobalToLocalFloatBP({X=point.X+normal.X,Y=point.Y+normal.Y,Z=point.Z+normal.Z})
+    local x,y,z=tip.X-p.X,tip.Y-p.Y,tip.Z-p.Z
+    local len=math.sqrt(x*x+y*y+z*z)
+    if len<0.001 then return end
+    x,y,z=x/len,y/len,z/len
+    -- 在局部切平面取正交基，使旋转后的宝石也按体素单位计算。
+    local a,b,c=-y,x,0
+    if math.abs(z)>0.9 then a,b,c=0,-z,y end
+    local r=math.sqrt(a*a+b*b+c*c)
+    a,b,c=a/r,b/r,c/r
+    local angle=math.pi*sector/6
+    local u,v=1.5*math.cos(angle),1.5*math.sin(angle)
+    local dx,dy,dz=a*u+(y*c-z*b)*v,b*u+(z*a-x*c)*v,c*u+(x*b-y*a)*v
+    local px,py,pz=p.X,p.Y,p.Z
+    -- 落点下方或侧向路径为空时退回中心，避免移到相邻的独立碎片。
+    local path,values={},{}
+    for i=1,3 do
+        local t=i/3
+        path[i]={X=math.floor(px+t*dx-0.6*x+0.5),Y=math.floor(py+t*dy-0.6*y+0.5),
+            Z=math.floor(pz+t*dz-0.6*z+0.5)}
+    end
+    StaticFindObject("/Script/Voxel.Default__VoxelDataTools"):GetVoxelsValueAndMaterial(values,world,path)
+    if #values~=#path then return end
+    for _,s in ipairs(values) do if s:get().Value>=0 then return end end
+    return world:LocalToGlobalFloatBP({X=px+dx,Y=py+dy,Z=pz+dz})
+end
 local stroke,pending,extra,contact,processing
 local function copy(v) return {X=v.X,Y=v.Y,Z=v.Z} end
 local function near(a,b,r)
@@ -100,18 +132,18 @@ function P.beforeInjection(ctx,target,ore,hit,details,defaults,usage,material,up
     local point=copy(h.ImpactPoint)
     local here=world:GlobalToLocalFloatBP(point)
     if not stroke or stroke.id~=world:GetAddress() or stroke.limit~=limit or not near(stroke.origin,here,0.85) then
-        stroke={id=world:GetAddress(),limit=limit,origin=copy(here),layer=0}
+        stroke={id=world:GetAddress(),limit=limit,origin=copy(here),layer=0,phase=1,finished={}}
     end
-    local depth=stroke.layer
-    if depth>0 then
-        local pos=offset(world,point,pc.PlayerCameraManager:GetCameraLocation(),depth)
-        if pos then
-            contact={impact=point,location=copy(h.Location)}
-            h.ImpactPoint=copy(pos)
-            h.Location=copy(pos)
-        else
-            stroke.layer=0
-        end
+    local pos
+    if stroke.layer>0 then
+        pos=offset(world,point,pc.PlayerCameraManager:GetCameraLocation(),stroke.layer)
+        if not pos then stroke.layer,stroke.phase,stroke.finished=0,1,{} end
+    end
+    pos=spread(world,pos or point,h.ImpactNormal,sweep[stroke.phase]) or pos
+    if pos then
+        contact={impact=point,location=copy(h.Location)}
+        h.ImpactPoint=copy(pos)
+        h.Location=copy(pos)
     end
     P.depth,P.limit=stroke.layer,limit
     processing=tool
@@ -125,9 +157,15 @@ function P.afterInjection(ctx,target,ore,hit,details,defaults,usage,material,upd
     end
     if not processing then return end
     if not did:get() or not cont:get() then P.reset();return end
-    if rep:get()==0 then
-        -- 每次推进两格，当前层无可修目标时才深入。
-        stroke.layer=stroke.layer>=64 and 0 or stroke.layer+2
+    -- 已达到修复极限的方向不再消耗后续脉冲，全部完成才深入。
+    if rep:get()==0 then stroke.finished[sweep[stroke.phase]]=true end
+    for i=1,#sweep do
+        stroke.phase=stroke.phase%#sweep+1
+        if not stroke.finished[sweep[stroke.phase]] then break end
+        if i==#sweep then
+            stroke.layer=stroke.layer>=64 and 0 or stroke.layer+2
+            stroke.phase,stroke.finished=1,{}
+        end
     end
     pending,processing=processing,nil
 end

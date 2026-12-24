@@ -1,4 +1,4 @@
--- AbyssalTeaCollection 1.1.0
+-- AbyssalTeaCollection 1.1.1
 local dir=assert(debug.getinfo(1,"S").source:match("^@(.+[/\\])"))
 local function module(name,...) return assert(loadfile(dir..name..".lua"))(...) end
 local R=module("core/runtime")
@@ -199,4 +199,4 @@ LoopInGameThreadWithDelay(F.interval,function()
         R.try("render",show)
     end
 end)
-R.log("v1.1.0 loaded / score="..C.score.." / "..C.state)
+R.log("v1.1.1 loaded / score="..C.score.." / "..C.state)
