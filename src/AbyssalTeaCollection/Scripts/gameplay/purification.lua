@@ -3,7 +3,7 @@ local P={}
 local facet="/Game/AGCMC/WorkPawns/BP_FacetingTable.BP_FacetingTable_C:GetModifiers"
 local preview="/Game/AGCMC/OreAndGem/FacetTable/WBP_FacetEstimateInfo.WBP_FacetEstimateInfo_C:AppendEstimatedAbilities"
 local function active()
-    return not R.busy() and T.effect(R.first("BP_CharacterSubsystem_C"))=="purification"
+    return not R.busy() and T.active(R.first("BP_CharacterSubsystem_C"),"purification")
 end
 -- 原版先抽取异常并推进种子。只处理该次结算输出，不改全局能力表。
 function P.finish(ctx,power,guid,out)

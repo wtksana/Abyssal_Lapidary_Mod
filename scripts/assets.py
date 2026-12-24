@@ -1,4 +1,4 @@
-"""Build three pairs of version-locked UE 5.7 packages using the installed game's schema."""
+"""Build three sets of version-locked UE 5.7 packages using the installed game's schema."""
 from pathlib import Path
 import hashlib, struct, subprocess, sys, tempfile, shutil
 from PIL import Image, ImageDraw
@@ -81,7 +81,7 @@ def u(d,i): return struct.unpack_from('<I',d,i)[0]
 def pack(v): return struct.pack('<i',v)
 def text(v): return pack(-len(v)-1)+v.encode('utf-16le')+b'\0\0'
 
-def header(data, size, new):
+def header(data, size, new, old=old):
     base = 56+u(data,52)
     end = u(data,base+8)
     assert u(data,44)==len(data) and end==base+184 and u(data,base+28)==1
@@ -131,7 +131,7 @@ def build(f,new,title,description):
         assert len(d)==303 and d[81:85].decode('utf-16le')=='银芽'
         assert u(d,202)==600 and u(d,210)==2 and d[-4:]==bytes.fromhex('c1832a9e')
         # Change only the new tea's base price. Keep the template's tier and sound.
-        d[202:206]=pack(3000)
+        d[202:206]=pack(5000)
         for start in (44,105):
             d[start:start+32]=hashlib.sha256(new+bytes([start])).hexdigest()[:32].upper().encode()
         d=d[:77]+text(title)+d[87:138]+text(description)+d[198:210]+pack(0)+d[290:]
@@ -150,8 +150,23 @@ for p in source.rglob('*.uasset'):
         'c65c0e2871bdf15843f2b4920d73f9a510faa7a3477a398dc214a02df12f999a',
         'cbca5024c781c06d1506df68fe6aec5394fde53d5f627a5f00d4b70da9868ae9'
     }, '游戏模板已变化，停止构建'
-for tea in teas:
-    for f in files: build(f,*tea)
+# Each mixable drink needs its own persistent PDA_StoryVariable object.
+story_name='StoryVar_Visit_LibraryIII'
+story_dir=work/'template-story'
+run('to-legacy',game/'GCMC/Content/Paks',story_dir,'--no-shaders','--no-script-objects','--version','UE5_7','-f',story_name)
+template=next(story_dir.rglob(story_name+'.uasset'))
+story_header=template.read_bytes()
+story_data=template.with_suffix('.uexp').read_bytes()
+assert hashlib.sha256(story_header).hexdigest()=='ad3ff344654c602949b7c3332c113cac9e19ec89cb2a7f8f3ed91941e721e1f6'
+assert hashlib.sha256(story_data).hexdigest()=='08041b4ac409828c5912f2655d75f309ab1182a567fe58aef06f3f91592ebc1b'
+for new,title,desc in teas:
+    for f in files: build(f,new,title,desc+'\n每日限用一次，可与其他嗜好品同日享用。')
+    name='StoryVar_'+new.decode()
+    dst=assets/template.relative_to(story_dir).parent/name
+    dst.parent.mkdir(parents=True,exist_ok=True)
+    data=story_data[:2]+text(title+'服用日')+story_data[-12:]
+    dst.with_suffix('.uexp').write_bytes(data)
+    dst.with_suffix('.uasset').write_bytes(header(story_header,len(data)-4,name.encode(),story_name.encode()))
 run('to-zen',assets,target,'--version','UE5_7','-f','AbyssalTea_')
 run('verify',target)
 with tempfile.TemporaryDirectory(dir=work) as scratch:
@@ -161,7 +176,7 @@ with tempfile.TemporaryDirectory(dir=work) as scratch:
         shutil.copyfile(file,directory/file.name)
     run('to-legacy',directory,directory/'readback','--no-shaders','--no-script-objects','--version','UE5_7','-f','AbyssalTea_')
     originals=list(assets.rglob('*AbyssalTea_*.u*'))
-    assert len(originals)==15
+    assert len(originals)==21
     for f in originals:
         assert f.read_bytes()==(directory/'readback'/f.relative_to(assets)).read_bytes(),f.name
-    print("OK 15 asset roundtrip checks")
+    print("OK 21 asset roundtrip checks")

@@ -1,4 +1,4 @@
-local R,W=...
+local R,W,T=...
 local V={}
 local grades={{0.66,0.66,0.66},{0.28,0.93,0.45},{0.35,0.68,1},{0.82,0.53,1},{1,0.84,0.22},{1,0.35,0.34}}
 local preview=R.asset("OreAndGem/FacetTable/WBP_FacetEstimateInfo").."_C"
@@ -52,7 +52,8 @@ local function abilities(pc,r,estimate)
             local name=plain(child.MainText)
             local value=plain(child.Num):gsub("^([+%-])%s+","%1"):gsub("%s+%%","%%")
             if name~="" then
-                entries[#entries+1]={name=name,value=value,warning=child.RedText}
+                local activation=child.CodexStringID and child.CodexStringID:ToString()=="Process_MineralProperty_Activation"
+                entries[#entries+1]={name=name,value=value,warning=child.RedText,activation=activation}
             end
         end
     end
@@ -60,12 +61,16 @@ local function abilities(pc,r,estimate)
 end
 function V.abilityRows(pc,r,estimate,row)
     local entries=R.try("abilities",abilities,pc,r,estimate) or {}
+    local purified=r.activation and T.active(R.first("BP_CharacterSubsystem_C"),"purification")
     local anomaly=false
     row("预估能力：",nil,12,4,4)
     for _,entry in ipairs(entries) do
         local value=entry.value~="" and ("    "..entry.value) or ""
         local line=entry.name..value
-        if entry.warning and entry.value=="" then
+        if purified and entry.activation then
+            if not anomaly then row("活化异常已抑制",W.green,12,2) end
+            anomaly=true
+        elseif entry.warning and entry.value=="" then
             anomaly=true
             row(line,W.red,compactSize(line),2)
         else
@@ -73,7 +78,10 @@ function V.abilityRows(pc,r,estimate,row)
         end
     end
     if #entries==0 then row("暂无明细",W.muted) end
-    if r.activation and not anomaly then row("活化可能产生随机负面效果",W.red) end
+    if r.activation and not anomaly then
+        if purified then row("活化异常已抑制",W.green)
+        else row("活化可能产生随机负面效果",W.red) end
+    end
 end
 function V.describe(r,inline,eligible,estimate,message,row)
     local n=#r.groups

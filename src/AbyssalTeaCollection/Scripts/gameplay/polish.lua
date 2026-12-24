@@ -5,7 +5,7 @@ local medium="/Script/GCMC.InjectorLibrary:ProcessMedium"
 local work="/Game/AGCMC/OreAndGem/Workbench/Tool/Injector/BP_Tool_InjectorBase.BP_Tool_InjectorBase_C:ActualWork"
 local floor,radius,speed="RepairMinimumDamage","AbrasionRadius","AbrasionSpeedMultiplier"
 local function active()
-    return T.effect(R.first("BP_CharacterSubsystem_C"))=="polish" and not R.busy()
+    return T.active(R.first("BP_CharacterSubsystem_C"),"polish") and not R.busy()
 end
 function P.kind(tool)
     if not R.valid(tool) then return end

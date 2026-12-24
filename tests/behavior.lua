@@ -34,7 +34,8 @@ check(R.name(R.load("/Game/Tea.Tea"))=="Tea","未登记独立资产按包名加�
 local function map(t)
     return {data=t,ForEach=function(self,action)
         for k,v in pairs(t) do if action(wrap(k),wrap(v)) then break end end
-    end,Add=function(self,k,v)t[k]=v end,Remove=function(self,k)t[k]=nil end}
+    end,Contains=function(_,k) return t[k]~=nil end,Find=function(_,k) return wrap(t[k]) end,
+        Add=function(self,k,v)t[k]=v end,Remove=function(self,k)t[k]=nil end}
 end
 local function array(t)
     return setmetatable(t,{__index={ForEach=function(self,fn)for i,v in ipairs(self)do fn(wrap(i),wrap(v)) end end}})
@@ -43,9 +44,9 @@ local function typeList(t)
     return {ForEach=function(self,fn)for _,v in ipairs(t) do fn(wrap(v)) end end}
 end
 local silver=obj("Indulgence_SilverBud",{Tier=4})
-local item=obj("Indulgence_AbyssalTea_Insight",{class="BPPDA_Item_Indulgence_C",Tier=4,Icon=obj("icon"),DefaultPrice=3000,Modifiers=map({})})
-local purity=obj("Indulgence_AbyssalTea_Purification",{class="BPPDA_Item_Indulgence_C",Tier=4,Icon=obj("icon2"),DefaultPrice=3000,Modifiers=map({})})
-local polishItem=obj("Indulgence_AbyssalTea_Polish",{class="BPPDA_Item_Indulgence_C",Tier=4,Icon=obj("icon3"),DefaultPrice=3000,Modifiers=map({})})
+local item=obj("Indulgence_AbyssalTea_Insight",{class="BPPDA_Item_Indulgence_C",Tier=4,Icon=obj("icon"),DefaultPrice=5000,["觉知设定比例"]=-1,Modifiers=map({})})
+local purity=obj("Indulgence_AbyssalTea_Purification",{class="BPPDA_Item_Indulgence_C",Tier=4,Icon=obj("icon2"),DefaultPrice=5000,["觉知设定比例"]=-1,Modifiers=map({})})
+local polishItem=obj("Indulgence_AbyssalTea_Polish",{class="BPPDA_Item_Indulgence_C",Tier=4,Icon=obj("icon3"),DefaultPrice=5000,["觉知设定比例"]=-1,Modifiers=map({})})
 local shop=obj("ItemMerchant_Tea",{Goods={}})
 local merch="AsItemMerchant_Goods_47_CD36ECBA49FA4FB7D9F27E892FD441D4"
 local stock="Dyn_StockNum_30_4992D8DB458C9B0DC034A0805BE0595A"
@@ -56,6 +57,14 @@ local restock="RestockStrategy_9_D91BA14148D1E76FE6B8DF90A5B142CF"
 for i=1,15 do shop.Goods[i]={[good]=i==4 and silver or obj("other"..i)} end
 local saved=map({[silver]={[stock]=2}})
 local dialog=obj("dialog",{Map_Data_InteractiveEntity=map({[shop]={[merch]=saved}})})
+local vars={}
+for _,id in ipairs({"Insight","Purification","Polish"}) do
+    vars[id]=obj("StoryVar_AbyssalTea_"..id,{class="PDA_StoryVariable_C"})
+end
+local foreign=obj("StoryVar_Other")
+local records=map({[foreign]=7})
+dialog.StoryVariables=records
+local clock=obj("clock",{day=48,GetCurrentTotalDays=function(self)return self.day end})
 local char=obj("char",{num=3,CurrentIndulgence=item})
 char.pure=2;char.polish=1
 function char:GetNumOfItem(id,res) assert(id==item or id==purity or id==polishItem);res.Num=id==item and self.num or id==purity and self.pure or self.polish end
@@ -66,12 +75,14 @@ function char:ModifyItemWithNum(id,num,refresh,res)
 end
 local save=obj("save")
 local cfg=obj("cfg",{ScoreToRank=map({[75]="D",[85]="C",[93]="B",[98]="A",[105]="S",[115]="SS",[130]="SSS"}),DefaultVoxelDensity=1})
-local registry={BP_SaveSubsystem_C=save,BP_CharacterSubsystem_C=char,BP_DialogueSubsystem_C=dialog,BP_ConfigSubsystem_C=cfg}
+local registry={BP_TimeSubsystem_C=clock,BP_SaveSubsystem_C=save,BP_CharacterSubsystem_C=char,BP_DialogueSubsystem_C=dialog,BP_ConfigSubsystem_C=cfg}
 function FindFirstOf(k) return registry[k] end
 local tableData=obj("table")
 local curve=obj("curve")
 function curve:GetFloatValue(n) return 0.1+n/100 end
 function StaticFindObject(k)
+    if k:match("StoryVar_AbyssalTea_") then return vars[k:match("StoryVar_AbyssalTea_(%w+)")] end
+    if k:match(":IsIndulgenceBlockedToday$") then return obj(k) end
     if k:find("BP_VoxelWorldCtl_C:",1,true) then return obj(k) end
     if k:match("Indulgence_AbyssalTea_Insight") then return item end
     if k:match("Indulgence_AbyssalTea_Purification") then return purity end
@@ -81,9 +92,9 @@ function StaticFindObject(k)
     if k:match("Curve_Score") then return curve end
 end
 local tea=load("gameplay/tea",R,C)
-item.DefaultPrice=600
-check(not pcall(tea.sync) and #shop.Goods==15,"旧版 600 资源不能与新版脚本混用")
 item.DefaultPrice=3000
+check(not pcall(tea.sync) and #shop.Goods==15,"旧版 3000 资源不能与新版脚本混用")
+item.DefaultPrice=5000
 item.Modifiers=map({bonus=2})
 check(not pcall(tea.sync) and #shop.Goods==15,"异常加成阻止供货")
 item.Modifiers=map({})
@@ -93,30 +104,65 @@ tea.sync()
 check(#shop.Goods==18 and not saved.data[item],"新档尚无商人库存表时仍有商品")
 dialog.Map_Data_InteractiveEntity=knownMerchants
 tea.sync();tea.sync()
-check(#shop.Goods==18 and shop.Goods[16][good].DefaultPrice==3000 and shop.Goods[16][init]==3 and saved.data[item][stock]==3 and tea.active(char),"新茶 3000、库存 3 及当前效果")
+check(#shop.Goods==18 and shop.Goods[16][good].DefaultPrice==5000 and shop.Goods[16][init]==3 and saved.data[item][stock]==3 and tea.active(char),"新茶 5000、库存 3 及当前效果")
 check(shop.Goods[17][good]==purity and saved.data[purity][stock]==3,"净澜茶独立供货")
-char.CurrentIndulgence=purity
+check(not char.CurrentIndulgence and records.data[vars.Insight]==49,"旧档当日茶效转存后释放原版栏位")
+for id,drink in pairs({Insight=item,Purification=purity,Polish=polishItem}) do
+    assert(drink["可与其他嗜好品混用"] and drink["混用服用记录"]==vars[id] and drink.DefaultPrice==5000)
+end
+check(not silver["可与其他嗜好品混用"] and not silver["混用服用记录"],"仅为三种茶绑定各自的服用日")
+clock.day=49
+check(not tea.effect(char),"次日失效")
+records:Add(vars.Purification,50)
 check(tea.effect(char)=="purification" and not tea.active(char),"净化不附带感知")
 check(shop.Goods[18][good]==polishItem and saved.data[polishItem][stock]==3,"凝玉茶独立供货")
-char.CurrentIndulgence=polishItem
+clock.day=50
+records:Add(vars.Polish,51)
 check(tea.effect(char)=="polish" and not tea.active(char),"凝玉茶仅增强修复")
 saved.data[polishItem][stock]=2
 saved.data[purity][stock]=1
 saved.data[item][stock]=0;tea.reset();tea.sync()
 check(saved.data[item][stock]==0 and saved.data[purity][stock]==1 and saved.data[polishItem][stock]==2 and #shop.Goods==18,"重复读档不补库存")
-char.CurrentIndulgence=nil
-check(not tea.active(char),"跨天清除")
-char.CurrentIndulgence=polishItem
+char.CurrentIndulgence=silver
+do
+    local previous,hook=RegisterHook
+    function RegisterHook(_,f) assert(not hook);hook=f end
+    tea.watch();tea.watch()
+    RegisterHook=previous
+    function char:IsAwarenessMaxed() return self.full end
+    local function locked(drink)
+        local flag=wrap(true)
+        function flag:set(v)self.value=v end
+        hook(nil,wrap(drink),flag)
+        return flag.value~=false
+    end
+    assert(locked(item))
+    char.full=true
+    check(not locked(item) and not locked(purity) and locked(polishItem) and locked(silver)
+        and locked(obj("Indulgence_NightmareTincture")),"满觉知仅放行当天未饮用的模组茶")
+    save.InSaving=true;assert(locked(item));save.InSaving=false
+    C.state="off";assert(locked(item));C.state="on"
+    char.full=false
+end
+records:Add(vars.Insight,51);records:Add(vars.Purification,51)
+tea.sync()
+check(tea.effect(char)=="insight+purification+polish" and char.CurrentIndulgence==silver,"三种茶和原版普通嗜好品共存")
+dialog.StoryVariables=map({})
+check(not tea.effect(char),"同日切换存档不串茶效")
+dialog.StoryVariables=records
 C.state="off";tea.sync()
 check(not tea.effect(char) and shop.Goods[18][chance]==0 and shop.Goods[16][chance]==0 and shop.Goods[16][restock]==2 and char.num==3,"停用保留")
 C.state="on";tea.sync()
-check(shop.Goods[16][restock]==1 and saved.data[item][stock]==0,"重新启用后等待正常补货")
+check(tea.effect(char)=="insight+purification+polish" and shop.Goods[16][restock]==1 and saved.data[item][stock]==0,"重新启用后等待正常补货")
 C.state="pending";save.InLoading=true
 check(not pcall(tea.clean) and char.num==3,"读档保护")
 save.InLoading=false;save.InSaving=true
 check(not pcall(tea.clean) and char.num==3,"保存保护")
 save.InSaving=false;tea.clean();tea.sync()
-check(not saved.data[item] and not saved.data[purity] and not saved.data[polishItem] and char.polish==0 and char.pure==0 and saved.data[silver][stock]==2 and char.num==0 and char.CurrentIndulgence==nil,"仅清理当前档自有数据")
+check(not saved.data[item] and not saved.data[purity] and not saved.data[polishItem] and char.polish==0 and char.pure==0 and saved.data[silver][stock]==2 and char.num==0 and char.CurrentIndulgence==silver,"仅清理当前档自有数据")
+check(records.data[foreign]==7 and not records:Contains(vars.Insight) and not records:Contains(vars.Purification)
+    and not records:Contains(vars.Polish),"移除三条服用日并保留其他剧情变量")
+char.CurrentIndulgence=nil
 C.state="on"
 do
     local P=load("gameplay/polish",R,tea)
@@ -143,13 +189,14 @@ do
         C.state=state;char.CurrentIndulgence=state=="on" and purity or polishItem
         before();assert(raw.data.RepairMinimumDamage=="0.08")
     end
-    char.CurrentIndulgence=polishItem
+    char.CurrentIndulgence=silver
+    for _,id in pairs(vars) do records:Add(id,clock.day+1) end
     save.InSaving=true;before();save.InSaving=false
     host.HeldTool=obj("other");before();host.HeldTool=stone
     check(raw.data.AbrasionSpeedMultiplier=="8","停用、待卸载、其他茶、保存或非抛光石不加速")
     before()
     check(raw.data.AbrasionSpeedMultiplier=="16" and tonumber(raw.data.AbrasionRadius)==3.6
-        and raw.data.RepairMinimumDamage=="0","抛光按升级后数值加倍并解除表面下限")
+        and raw.data.RepairMinimumDamage=="0","三茶叠加时抛光按升级后数值加倍并解除表面下限")
     local out=details({RepairMinimumDamage="0",AbrasionRadius="3.6",AbrasionSpeedMultiplier="16",Durability="14"})
     P.afterScrub(nil,nil,nil,nil,wrap(raw),nil,nil,wrap(out),nil,wrap(2))
     check(P.revision==1,"原版确认抛光修复后通知界面刷新")
@@ -231,6 +278,7 @@ do
     did=false;tool:ActualWork();did=true
     corrupt=true;tool:ActualWork();corrupt=false
     tool.Pressing=false;tool:ActualWork();tool.Pressing=true
+    for _,id in pairs(vars) do records:Remove(id) end
     char.CurrentIndulgence=nil;tool:ActualWork()
     check(count==5,"耗尽、未生效、腐化、松手和无茶时不追加注射")
     local voxels=array({})
@@ -346,7 +394,8 @@ do
     char.CurrentIndulgence=item
     finish()
     assert(values.WorkRange)
-    char.CurrentIndulgence=purity
+    char.CurrentIndulgence=silver
+    for _,id in pairs(vars) do records:Add(id,clock.day+1) end
     save.InSaving=true;finish();save.InSaving=false
     C.state="off";finish();C.state="pending";finish();C.state="on"
     check(values.WorkRange==5,"明眸茶、保存中和停用时不净化")
@@ -369,6 +418,7 @@ do
     P.preview(ctx,nil,nil,wrap(false));assert(row.RedText)
     P.preview(ctx,nil,nil,wrap(true))
     check(not row.RedText and text.val=="活化异常已抑制","净澜茶原版预览提示")
+    for _,id in pairs(vars) do records:Remove(id) end
     char.CurrentIndulgence=nil;FName=oldName;FText=before
 end
 local gem=obj("gem")
@@ -388,7 +438,7 @@ local ore=obj("ore",{["Output Data"]=output})
 local result=load("estimation/minerals",R).scan(ore)
 check(#result.groups==6 and result.weight==12 and result.activation and result.groups[1].damage==nil and not result.other,"全部品质及同矿物破损不误分摊")
 local W=load("ui/widgets",R)
-local V=load("ui/insight",R,W)
+local V=load("ui/insight",R,W,tea)
 local function lines(data,inline,eligible,best,msg)
     local rows={}
     V.describe(data,inline,eligible,best,msg,function(value,color,size)
@@ -470,7 +520,14 @@ do
     local multiple,colors=render()
     check(#multiple==7 and multiple[6]:find("测试属性    -10%",1,true) and colors[6]==5
         and multiple[7]:find("存在活化异常") and colors[7]==W.red,"多能力只标注一次，保留负值和红色活化提示")
+    details[4].CodexStringID={ToString=function()return "Process_MineralProperty_Activation" end}
+    records:Add(vars.Purification,51);records:Add(vars.Insight,51)
+    local mixed,shades=render()
+    check(#mixed==7 and mixed[6]==multiple[6] and mixed[7]=="活化异常已抑制" and shades[7]==W.green,
+        "明眸与净澜同用只提示一次已抑制，不改其他负值")
     details={}
+    check(render()[6]=="活化异常已抑制","叠加后无明细时不再提示随机异常")
+    records:Remove(vars.Purification);records:Remove(vars.Insight)
     local empty=render()
     check(empty[4]=="预估能力：" and empty[5]=="暂无明细" and empty[6]:find("随机负面效果"),"缺少明细时不编造百分比")
     R.load,R.widget=loadAsset,makeWidget

@@ -5,8 +5,8 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>1.1.5</Version>
-    <AssemblyName>AbyssalTeaCollection-Setup-v1.1.5</AssemblyName>
+    <Version>1.2.0</Version>
+    <AssemblyName>AbyssalTeaCollection-Setup-v1.2.0</AssemblyName>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>

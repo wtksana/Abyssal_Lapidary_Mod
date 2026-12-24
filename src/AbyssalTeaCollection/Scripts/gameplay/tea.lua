@@ -2,9 +2,9 @@ local R,C=...
 local T={}
 local prefix="CharacterAndItem/ItemSystem/Items/Indulgence/Indulgence_"
 local teas={
-    {key="insight",label="深渊明眸茶",id="AbyssalTea_Insight",price=3000,stock=3},
-    {key="purification",label="深渊净澜茶",id="AbyssalTea_Purification",price=3000,stock=3},
-    {key="polish",label="深渊凝玉茶",id="AbyssalTea_Polish",price=3000,stock=3}
+    {key="insight",label="深渊明眸茶",id="AbyssalTea_Insight",price=5000,stock=3},
+    {key="purification",label="深渊净澜茶",id="AbyssalTea_Purification",price=5000,stock=3},
+    {key="polish",label="深渊凝玉茶",id="AbyssalTea_Polish",price=5000,stock=3}
 }
 local teaShop=R.asset("Narrative/InteractiveEntities/ItemMerchant/DAs/茶商/ItemMerchant_Tea")
 local f={
@@ -22,10 +22,11 @@ local f={
     remaining="Dyn_StockNum_30_4992D8DB458C9B0DC034A0805BE0595A",
     disabled="Dyn_Disabled_33_C6A1A549422A732CA6F069A604002FD6"
 }
+local mixable,recordKey="可与其他嗜好品混用","混用服用记录"
 local shop,reported,blocked
 function T.reset()
     shop,reported=nil,nil
-    for _,tea in ipairs(teas) do tea.item=nil end
+    for _,tea in ipairs(teas) do tea.item,tea.record=nil,nil end
 end
 function T.prime()
     for _,tea in ipairs(teas) do
@@ -33,6 +34,16 @@ function T.prime()
         local item=tea.item
         assert(R.valid(item) and R.name(item:GetClass())=="BPPDA_Item_Indulgence_C"
             and R.name(item)=="Indulgence_"..tea.id,tea.label.."资产未挂载，请核对资源包")
+        if not R.valid(tea.record) then
+            tea.record=R.load(R.asset("Narrative/StoryVariables/StoryVar_"..tea.id))
+        end
+        assert(R.valid(tea.record) and R.name(tea.record:GetClass())=="PDA_StoryVariable_C"
+            and R.name(tea.record)=="StoryVar_"..tea.id,tea.label.."服用记录资源未加载")
+        -- 茶几用此记录独立检查当日次数，普通嗜好品继续使用 CurrentIndulgence。
+        assert(item["觉知设定比例"]==-1,tea.label.."觉知参数异常")
+        if not R.same(item[recordKey],tea.record) then item[recordKey]=tea.record end
+        if not item[mixable] then item[mixable]=true end
+        assert(item[mixable] and R.same(item[recordKey],tea.record),tea.label.."混用设置失败")
     end
 end
 function T.load()
@@ -51,13 +62,73 @@ function T.load()
         reported=true
     end
 end
-function T.effect(character)
-    if C.state~="on" or not R.valid(character) then return end
+-- 原版 ApplyMixableIndulgence 与 IsIndulgenceBlockedToday 都用总天数加一。
+local function today()
+    local clock=R.first("BP_TimeSubsystem_C")
+    if clock then return clock:GetCurrentTotalDays()+1 end
+end
+local function taken(records,tea,day)
+    return day and R.valid(tea.record) and records:Contains(tea.record)
+        and records:Find(tea.record):get()==day
+end
+local watched=false
+local function checkDaily(_,entry,locked)
+    if C.state~="on" or not locked:get() or R.busy() then return end
     for _,tea in ipairs(teas) do
-        if R.same(character.CurrentIndulgence,tea.item) then return tea.key end
+        if R.same(entry:get(),tea.item) then
+            -- 原版混用酊剂会改变觉知，觉知满时被禁用。本模组三茶没有该效果。
+            local c,dlg=R.first("BP_CharacterSubsystem_C"),R.first("BP_DialogueSubsystem_C")
+            local day=today()
+            if day and c and dlg and c:IsAwarenessMaxed() and R.same(tea.item[recordKey],tea.record)
+                and not R.same(c.CurrentIndulgence,tea.item) and not taken(dlg.StoryVariables,tea,day) then
+                locked:set(false)
+            end
+            return
+        end
     end
 end
-function T.active(character) return T.effect(character)=="insight" end
+function T.watch()
+    if watched then return end
+    local path="/Game/AGCMC/THESHOP/MiscInteractives/TeaTable/BP_Interactive_TeaTable.BP_Interactive_TeaTable_C:IsIndulgenceBlockedToday"
+    if R.valid(StaticFindObject(path)) then
+        RegisterHook(path,function(...) R.try("tea daily",checkDaily,...) end)
+        watched=true
+    end
+end
+function T.active(character,key)
+    if C.state~="on" or not R.valid(character) then return false end
+    key=key or "insight"
+    for _,tea in ipairs(teas) do
+        if tea.key==key then
+            if R.same(character.CurrentIndulgence,tea.item) then return true end
+            local dlg=R.first("BP_DialogueSubsystem_C")
+            return dlg and taken(dlg.StoryVariables,tea,today()) or false
+        end
+    end
+    return false
+end
+function T.effect(character)
+    local active={}
+    for _,tea in ipairs(teas) do
+        if T.active(character,tea.key) then active[#active+1]=tea.key end
+    end
+    if #active>0 then return table.concat(active,"+") end
+end
+local function migrate(character,dialogue)
+    -- 旧版当日已饮用的模组茶先转存并回读确认，再释放普通嗜好品名额。
+    for _,tea in ipairs(teas) do
+        if R.same(character.CurrentIndulgence,tea.item) then
+            local day=today()
+            if not day then return end
+            local records=dialogue.StoryVariables
+            if not taken(records,tea,day) then records:Add(tea.record,day) end
+            assert(taken(records,tea,day),"旧版茶效转存失败")
+            character.CurrentIndulgence=nil
+            R.log("migrated "..tea.key)
+            return
+        end
+    end
+end
 local function stockMap(dialogue)
     local result
     dialogue.Map_Data_InteractiveEntity:ForEach(function(key,entry)
@@ -107,8 +178,10 @@ end
 function T.sync()
     if R.busy() then return end
     local dialogue=R.first("BP_DialogueSubsystem_C")
-    if not dialogue or not R.first("BP_CharacterSubsystem_C") then return end
+    local character=R.first("BP_CharacterSubsystem_C")
+    if not dialogue or not character then return end
     T.load()
+    if C.state=="on" then migrate(character,dialogue) end
     -- Fresh characters do not have a merchant inventory until the first visit.
     for _,tea in ipairs(teas) do
         local item=tea.item
@@ -153,6 +226,9 @@ function T.clean()
             assert(count(c,item)==0,"物品清理失败，请勿保存")
         end
         if R.same(c.CurrentIndulgence,item) then c.CurrentIndulgence=nil end
+        local records=dialogue.StoryVariables
+        if records:Contains(tea.record) then records:Remove(tea.record) end
+        assert(not records:Contains(tea.record),"服用记录清理失败，请勿保存")
         if map and existing(map,item) then map:Remove(item) end
         assert((not map or not existing(map,item)) and not R.same(c.CurrentIndulgence,item),"清理未完成，请勿保存")
         R.log("cleaned "..tea.key..", count="..num)

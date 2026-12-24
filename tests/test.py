@@ -5,7 +5,9 @@ root=Path(__file__).resolve().parents[1]
 lua=LuaRuntime(unpack_returned_tuples=True)
 for key,label in [('Insight','深渊明眸茶'),('Purification','深渊净澜茶'),('Polish','深渊凝玉茶')]:
     tea=next((root/'.work/generated-teas').rglob('Indulgence_AbyssalTea_'+key+'.uexp')).read_bytes()
-    assert label.encode('utf-16le') in tea and int.from_bytes(tea[-25:-21],'little')==3000, label
+    assert label.encode('utf-16le') in tea and int.from_bytes(tea[-25:-21],'little')==5000, label
+    record=next((root/'.work/generated-teas').rglob('StoryVar_AbyssalTea_'+key+'.uexp')).read_bytes()
+    assert (label+'服用日').encode('utf-16le') in record, label
 for p in root.glob("src/**/*.lua"):
     lua.compile(p.read_text('utf-8'),name=p.name)
 with tempfile.TemporaryDirectory(dir=".work") as tmp:

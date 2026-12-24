@@ -1,4 +1,4 @@
--- AbyssalTeaCollection 1.1.5
+-- AbyssalTeaCollection 1.2.0
 local dir=assert(debug.getinfo(1,"S").source:match("^@(.+[/\\])"))
 local function module(name,...) return assert(loadfile(dir..name..".lua"))(...) end
 local R=module("core/runtime")
@@ -12,7 +12,7 @@ local P=module("gameplay/purification",R,T,W)
 local polish=module("gameplay/polish",R,T)
 local marks=module("ui/polish",R,W,polish)
 local S=module("ui/settings",R,W,C,T)
-local V=module("ui/insight",R,W)
+local V=module("ui/insight",R,W,T)
 local current,pc,signature,lastCharacter,dirty,lastActive,primed
 -- 只缓存已完成的数值和文本，不持有游戏对象或界面控件。
 local recent={}
@@ -107,7 +107,7 @@ local function update()
     local cardId=card and card:GetAddress() or 0
     local key=table.concat({char:GetAddress(),address,output:GetAddress(),output.TotalVoxelNum,
         output.TotalAnomalyVariantVoxelNum,output.ImpurityRate,output.CorruptedRatio,
-        tostring(eligible),C.revision,C.score,eligible and signature or ""},":")
+        tostring(eligible),tostring(T.active(char,"purification")),C.revision,C.score,eligible and signature or ""},":")
     if not dirty and current and current.key==key and current.cardId==cardId and not (current.waiting and F.available()) then
         if V.clear() then show() end
         return
@@ -134,6 +134,7 @@ local function update()
 end
 RegisterLoadMapPreHook(reset)
 LoopInGameThreadWithDelay(240,function()
+    R.try("tea hook",T.watch)
     R.try("polish hook",polish.watch)
     R.try("purification",P.watch)
     R.try("settings",S.tick,player())
@@ -162,7 +163,7 @@ LoopInGameThreadWithDelay(600,function()
             R.log("tea effect="..tostring(active))
             lastActive=active
         end
-        if current and signature and active=="insight" then signature=F.signature(c) end
+        if current and signature and T.active(c) then signature=F.signature(c) end
     end)
 end)
 LoopInGameThreadWithDelay(50,function()
@@ -199,4 +200,4 @@ LoopInGameThreadWithDelay(F.interval,function()
         R.try("render",show)
     end
 end)
-R.log("v1.1.5 loaded / score="..C.score.." / "..C.state)
+R.log("v1.2.0 loaded / score="..C.score.." / "..C.state)
