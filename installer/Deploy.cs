@@ -22,7 +22,8 @@ static class Deploy
     const string Proxy = Bin+"dwmapi.dll";
     const string Dll = Loader+"UE4SS.dll";
     const string Build = "27480323";
-    public const string Version = "1.2.0";
+    public const string ModName = "更多嗜好品·地渊茗百道";
+    public const string Version = "1.2.1";
     static readonly string Store = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AbyssalTeaCollection");
     public static string Log => Path.Combine(Store,"install.log");
     static readonly Dictionary<string,byte[]> Payload = ReadZip();
@@ -139,7 +140,7 @@ static class Deploy
             {
                 if(state.GameBuild!=Build) throw new IOException("仅支持 Steam Build "+Build+"，请核对 Steam 库与游戏版本。");
                 if(HasLegacy(root))
-                    throw new IOException("检测到旧版深渊明眸茶。请先备份、清理旧档，并用旧版安装器卸载后再安装深渊茗百道。");
+                    throw new IOException($"检测到旧版深渊明眸茶。请先备份、清理旧档，并用旧版安装器卸载后再安装「{ModName}」。");
                 complete=CheckLoader(state);
             }
             var files = new Dictionary<string,byte[]?>();

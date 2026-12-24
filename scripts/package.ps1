@@ -1,7 +1,13 @@
 $ErrorActionPreference='Stop'
 Set-Location "$PSScriptRoot\.."
-$source="$PWD/dist/AbyssalTeaCollection-Source-v1.2.0.zip"
-$exe="$PWD/dist/AbyssalTeaCollection-Setup-v1.2.0.exe"
+$project=([xml](Get-Content installer/AbyssalTeaCollection.csproj -Raw)).Project.PropertyGroup
+$source="$PWD/dist/AbyssalTeaCollection-Source-v$($project.Version).zip"
+$exe="$PWD/dist/$($project.AssemblyName).exe"
+$players="$PWD/dist/$($project.Product)-v$($project.Version)-玩家版.zip"
+$guide=Get-Content docs/使用说明.md -Raw
+if (!$guide.StartsWith("# $($project.Product) v$($project.Version) ") -or !$guide.Contains([IO.Path]::GetFileName($exe))){
+    throw '请先更新使用说明中的模组名称、版本号和安装程序名'
+}
 $files=@(Get-Item README.md,.gitignore,assets/tea.ico,assets/tea.png,assets/purification.png,assets/polish.png,src/AbyssalTeaCollection/enabled.txt)
 $files+=Get-ChildItem -File -Recurse src -Filter '*.lua'
 $files+=Get-ChildItem -File scripts/*.ps1,scripts/*.py,installer/*.cs,installer/*.csproj,tests/*.cs,tests/*.csproj,tests/*.lua,tests/*.py,docs/*.md
@@ -13,6 +19,17 @@ try {
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,$file.FullName,$path) | Out-Null
     }
 } finally { if ($zip) {$zip.Dispose()};$stream.Dispose() }
-Get-FileHash -LiteralPath $exe,$source | ForEach-Object { $_.Hash.ToLowerInvariant()+'  '+[IO.Path]::GetFileName($_.Path) } |
-    Set-Content 'dist/SHA256SUMS.txt' -Encoding ascii
+$plain=$guide -replace '(?m)^### (.+?)\r?$','◆ $1' -replace '(?m)^## (.+?)\r?$','【$1】' -replace '^# ','' -replace '\*\*','' -replace '\r?\n',"`r`n"
+$stage=New-Item -ItemType Directory -Path '.work/player-package' -Force
+Set-Content "$stage/使用说明.txt" $plain -Encoding utf8NoBOM -NoNewline
+Set-Content "$stage/SHA256SUMS.txt" ((Get-FileHash -LiteralPath $exe).Hash.ToLowerInvariant()+'  '+[IO.Path]::GetFileName($exe)) -Encoding ascii
+$stream=[IO.File]::Create($players)
+try {
+    $zip=[IO.Compression.ZipArchive]::new($stream,'Create',$false,[Text.Encoding]::UTF8)
+    foreach($file in @("$stage/使用说明.txt",$exe,"$stage/SHA256SUMS.txt")){
+        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,$file,[IO.Path]::GetFileName($file)) | Out-Null
+    }
+} finally { $zip.Dispose();$stream.Dispose() }
+Get-FileHash -LiteralPath $exe,$source,$players | ForEach-Object { $_.Hash.ToLowerInvariant()+'  '+[IO.Path]::GetFileName($_.Path) } |
+    Set-Content 'dist/SHA256SUMS.txt' -Encoding utf8NoBOM
 Get-Content 'dist/SHA256SUMS.txt'

@@ -5,8 +5,10 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>1.2.0</Version>
-    <AssemblyName>AbyssalTeaCollection-Setup-v1.2.0</AssemblyName>
+    <Product>更多嗜好品·地渊茗百道</Product>
+    <AssemblyTitle>更多嗜好品·地渊茗百道 · 安装程序</AssemblyTitle>
+    <Version>1.2.1</Version>
+    <AssemblyName>AbyssalTeaCollection-Setup-v1.2.1</AssemblyName>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>

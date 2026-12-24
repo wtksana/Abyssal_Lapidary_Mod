@@ -1,5 +1,6 @@
 local R,W,C,T=...
 local S={}
+local title="更多嗜好品·地渊茗百道"
 local state,hooked
 local labels={on="已启用",off="已停用",pending="待卸载"}
 local hook="/Game/AGCMC/MenuAndSetting/WBP_MenuButton.WBP_MenuButton_C:BndEvt__WBP_MenuButton_WBP_GCMCButton_K2Node_ComponentBoundEvent_1_Click__DelegateSignature"
@@ -26,7 +27,7 @@ local function mount(menu,pc)
     local scroll=W.make(menu,"ScrollBox")
     scroll:AddChild(body)
     local root=W.background(menu,scroll)
-    local button=W.button(menu,pc,"深渊茗百道")
+    local button=W.button(menu,pc,title)
     st.root,st.button=root,button
     local function add(b,fn,visible)
         st.actions[b:GetAddress()]={button=b,run=fn,visible=visible}
@@ -41,7 +42,7 @@ local function mount(menu,pc)
         slot:SetSize({Value=1,SizeRule=1})
         add(w,fn,visible)
     end
-    W.line(menu,body,"深渊茗百道    v1.2.0",W.gold,25,12)
+    W.line(menu,body,title.."    v1.2.1",W.gold,22,12)
     st.status=W.line(menu,body,"",W.green,16)
     W.line(menu,body,"深渊明眸茶 · 刻面预测",W.gold,20,20)
     local line=row()
