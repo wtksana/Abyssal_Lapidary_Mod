@@ -1,0 +1,137 @@
+"""Build two new, version-locked UE 5.7 packages using the installed game's schema."""
+from pathlib import Path
+import hashlib, struct, subprocess, sys, tempfile, shutil
+from PIL import Image, ImageDraw
+
+root = Path(__file__).resolve().parents[1]
+work = root/'.work'
+retoc = work/'tools/retoc.exe'
+game = Path(sys.argv[1])
+out = work/'payload/GCMC/Content/Paks'
+target = out/'AbyssalInsight_P.utoc'
+source = work/'template'
+assets = work/'generated'
+old, new = b'SilverBud', b'AbyssalInsight'
+title = '深渊明眸茶'
+description = ('生长于深渊晶脉缝隙中的奇异茶叶，冲泡后泛着微弱的虹光。饮用后，岩石深处的晶体轮廓与宝石潜藏的力量，皆能映入眼中。\n\n'
+               '矿物感知  ·  当日可查看矿物成分与可刻面原石的推荐切法、售价及能力。')
+
+def icon():
+    img = Image.new('RGBA',(512,512))
+    g = ImageDraw.Draw(img)
+    gold = '#f6dfac'
+    g.ellipse((318,222,450,336),outline=gold,width=17)
+    g.pieslice((80,62,404,394),0,180,fill='#174042',outline=gold,width=16)
+    g.ellipse((80,184,404,267),fill='#236c6d',outline=gold,width=14)
+    g.arc((112,203,372,250),190,345,fill='#a6ffdb',width=7)
+    g.rounded_rectangle((177,387,310,411),radius=10,fill=gold)
+    g.arc((61,340,429,451),13,167,fill=gold,width=16)
+    for x,y,s in [(241,105,80),(164,133,34),(336,96,27)]:
+        g.polygon([(x,y-s),(x+s*.49,y),(x,y+s),(x-s*.49,y)],fill='#6cddd3',outline=gold,width=7)
+        g.polygon([(x,y-s*.78),(x,y+s*.78),(x-s*.37,y)],fill='#fff2cf')
+    g.polygon([(239,288),(261,321),(239,354),(217,321)],fill=gold)
+    img.save(root/'assets/tea.png')
+    img.save(root/'assets/tea.ico', sizes=[(s,s) for s in [32,48,64,128,256]])
+    return img
+
+def mips(tex):
+    buf = bytearray()
+    for i in range(9):
+        n = 256 >> i
+        im = tex.resize((n,n),Image.Resampling.LANCZOS)
+        if n<4: im=im.resize((4,4))
+        from io import BytesIO
+        b = BytesIO()
+        im.save(b,format='DDS',pixel_format='DXT5')
+        compressed = b.getvalue()[128:]
+        assert len(compressed)==max(n*n,16)
+        buf.extend(compressed)
+    return buf
+
+def u(d,i): return struct.unpack_from('<I',d,i)[0]
+def pack(v): return struct.pack('<i',v)
+def text(v): return pack(-len(v)-1)+v.encode('utf-16le')+b'\0\0'
+
+def header(data, size):
+    base = 56+u(data,52)
+    end = u(data,base+8)
+    assert u(data,44)==len(data) and end==base+184 and u(data,base+28)==1
+    exp = u(data,base+32)
+    delta = len(new)-len(old)
+    count = data.count(old)
+    total = delta*count
+    h = bytearray(data)
+    for p in (44,base+16,base+32,base+40,base+48,base+56,base+64,base+140,base+164,exp+36):
+        h[p:p+4]=pack(u(h,p)+total)
+    if u(data,base+180)!=0xffffffff:
+        h[base+180:base+184]=pack(u(data,base+180)+total)
+    h[base+8:base+12]=pack(end+delta)
+    h[base+144:base+148]=pack(len(data)+total+size)
+    h[exp+28:exp+32]=pack(size)
+    assert old in data[56:base]
+    h[52:56]=pack(u(data,52)+delta)
+    for _ in range(u(data,base+4)):
+        l = u(data,end)
+        if old in data[end+4:end+4+l]: h[end:end+4]=pack(l+delta)
+        end+=8+l
+    assert end==u(data,base+40)
+    return h.replace(old,new)
+
+def build(f):
+    dst=assets/f.relative_to(source).parent/f.name.replace(old.decode(),new.decode())
+    dst.parent.mkdir(parents=True,exist_ok=True)
+    d=bytearray(f.with_suffix('.uexp').read_bytes())
+    assert hashlib.sha256(d).hexdigest() in {
+        'f30569bb2c4faebe2e85bea05c08e9526c477a3dd0af8f81fdfa582096384440',
+        'dcc3346c0bb629900e130dedf339e50f4a8e760c5c26483ce9cae16dec26f580'
+    }, '游戏导出数据已变化，停止构建'
+    if f.name.startswith('T_'):
+        assert len(d)==5754 and b'PF_DXT5' in d
+        d[10:26]=hashlib.sha256(b'Insight icon').digest()[:16]
+        raw=mips(icon())
+        dst.with_suffix('.ubulk').write_bytes(raw[:81920])
+        pos=138
+        for i in range(2,9):
+            assert u(d,pos)==i
+            sz=max(16,65536>>(2*i))
+            d[pos+4:pos+4+sz]=raw[81920:81920+sz]
+            del raw[81920:81920+sz]
+            pos+=16+sz
+        assert pos==5738
+    else:
+        assert len(d)==303 and d[81:85].decode('utf-16le')=='银芽'
+        assert u(d,202)==600 and u(d,210)==2 and d[-4:]==bytes.fromhex('c1832a9e')
+        # Change only the new tea's base price. Keep the template's tier and sound.
+        d[202:206]=pack(3000)
+        for start in (44,105):
+            d[start:start+32]=hashlib.sha256(new+bytes([start])).hexdigest()[:32].upper().encode()
+        d=d[:77]+text(title)+d[87:138]+text(description)+d[198:210]+pack(0)+d[290:]
+    dst.with_suffix('.uexp').write_bytes(d)
+    dst.write_bytes(header(f.read_bytes(),len(d)-4))
+
+def run(*args):
+    subprocess.run([retoc,*args],check=True)
+out.mkdir(exist_ok=True,parents=True)
+run('to-legacy',game/'GCMC/Content/Paks',source,'--no-shaders','--no-script-objects','--version','UE5_7','-f','Indulgence_SilverBud')
+files=list(source.rglob('*SilverBud.uasset'))
+assert len(files)==2
+for p in source.rglob('*.uasset'):
+    digest=hashlib.sha256(p.read_bytes()).hexdigest()
+    assert digest in {
+        'c65c0e2871bdf15843f2b4920d73f9a510faa7a3477a398dc214a02df12f999a',
+        'cbca5024c781c06d1506df68fe6aec5394fde53d5f627a5f00d4b70da9868ae9'
+    }, '游戏模板已变化，停止构建'
+for f in files: build(f)
+run('to-zen',assets,target,'--version','UE5_7','-f','AbyssalInsight')
+run('verify',target)
+with tempfile.TemporaryDirectory(dir=work) as scratch:
+    directory=Path(scratch)
+    for file in list((game/'GCMC/Content/Paks').glob('*.u*'))+list(out.glob('AbyssalInsight_P.*')):
+        if file.stem not in ('global','GCMC-Windows','AbyssalInsight_P'): continue
+        shutil.copyfile(file,directory/file.name)
+    run('to-legacy',directory,directory/'readback','--no-shaders','--no-script-objects','--version','UE5_7','-f','AbyssalInsight')
+    originals=list(assets.rglob('*AbyssalInsight.u*'))
+    assert len(originals)==5
+    for f in originals:
+        assert f.read_bytes()==(directory/'readback'/f.relative_to(assets)).read_bytes(),f.name
+    print("OK 5 asset roundtrip checks")

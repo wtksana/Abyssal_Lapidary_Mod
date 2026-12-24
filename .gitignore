@@ -1,0 +1,9 @@
+.work/
+dist/
+**/bin/
+**/obj/
+__pycache__/
+*.user
+*.local.ini
+*.log
+*.bak

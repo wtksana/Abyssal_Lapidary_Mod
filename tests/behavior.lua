@@ -1,0 +1,461 @@
+local root="src/AbyssalInsight/Scripts/"
+local function load(name,...) return assert(loadfile(root..name..".lua"))(...) end
+local R=load("core/runtime")
+local function check(x,s) assert(x,s);print("OK "..s) end
+local C=load("management/config",tmpFile)
+check(C.score==205 and C.state=="on","首次默认值")
+for _,input in ipairs({"-1","206","4.2","","1e2","abc","NaN"," "}) do
+    assert(not C.save(input,"on") and C.score==205)
+end
+check(C.save("105","off") and load("management/config",tmpFile).state=="off","设置持久化及非法输入")
+assert(C.save("205","on"))
+local function obj(name,t)
+    local o=t or {}
+    function o:GetAddress() return name end
+    function o:GetFName() return {ToString=function() return name end} end
+    function o:GetFullName() return name end
+    function o:IsValid() return not self.deleted end
+    function o:GetClass() return obj(self.class or name) end
+    return o
+end
+local function wrap(x) return {get=function()return x end} end
+function LoadAsset() return nil,false,false end
+EFindName={FNAME_Add=1}
+function FName(x) return x end
+function StaticFindObject(path)
+    if path=="/Script/AssetRegistry.Default__AssetRegistryHelpers" then
+        return obj("helper",{GetAsset=function(_,a)
+            assert(a.PackageName=="/Game/Tea" and a.AssetName=="Tea")
+            return obj(a.AssetName)
+        end})
+    end
+end
+check(R.name(R.load("/Game/Tea.Tea"))=="Tea","未登记独立资产按包名加载")
+local function map(t)
+    return {data=t,ForEach=function(self,action)
+        for k,v in pairs(t) do if action(wrap(k),wrap(v)) then break end end
+    end,Add=function(self,k,v)t[k]=v end,Remove=function(self,k)t[k]=nil end}
+end
+local function array(t)
+    return setmetatable(t,{__index={ForEach=function(self,fn)for i,v in ipairs(self)do fn(wrap(i),wrap(v)) end end}})
+end
+local function typeList(t)
+    return {ForEach=function(self,fn)for _,v in ipairs(t) do fn(wrap(v)) end end}
+end
+local silver=obj("Indulgence_SilverBud",{Tier=4})
+local item=obj("Indulgence_AbyssalInsight",{class="BPPDA_Item_Indulgence_C",Tier=4,Icon=obj("icon"),DefaultPrice=3000,Modifiers=map({})})
+local shop=obj("ItemMerchant_Tea",{Goods={}})
+local merch="AsItemMerchant_Goods_47_CD36ECBA49FA4FB7D9F27E892FD441D4"
+local stock="Dyn_StockNum_30_4992D8DB458C9B0DC034A0805BE0595A"
+local good="DA_Item_44_1861D4CF4AF694B8437B3CBF8326E5C5"
+local init="InitStockNum_41_7459966B4F3B131144B42E851BC0645D"
+local chance="ShowPossibility_13_369D5B8C4300AD64300DDEBF9D289A48"
+local restock="RestockStrategy_9_D91BA14148D1E76FE6B8DF90A5B142CF"
+for i=1,15 do shop.Goods[i]={[good]=i==4 and silver or obj("other"..i)} end
+local saved=map({[silver]={[stock]=2}})
+local dialog=obj("dialog",{Map_Data_InteractiveEntity=map({[shop]={[merch]=saved}})})
+local char=obj("char",{num=3,CurrentIndulgence=item})
+function char:GetNumOfItem(id,res) assert(id==item);res.Num=self.num end
+function char:ModifyItemWithNum(id,num,refresh,res)
+    assert(id==item and num==-3 and refresh);self.num=self.num+num;res.Success=true
+end
+local save=obj("save")
+local cfg=obj("cfg",{ScoreToRank=map({[75]="D",[85]="C",[93]="B",[98]="A",[105]="S",[115]="SS",[130]="SSS"}),DefaultVoxelDensity=1})
+local registry={BP_SaveSubsystem_C=save,BP_CharacterSubsystem_C=char,BP_DialogueSubsystem_C=dialog,BP_ConfigSubsystem_C=cfg}
+function FindFirstOf(k) return registry[k] end
+local tableData=obj("table")
+local curve=obj("curve")
+function curve:GetFloatValue(n) return 0.1+n/100 end
+function StaticFindObject(k)
+    if k:find("BP_VoxelWorldCtl_C:",1,true) then return obj(k) end
+    if k:match("Indulgence_AbyssalInsight") then return item end
+    if k:match("ItemMerchant_Tea") then return shop end
+    if k:match("DT_MineralMaterial") then return tableData end
+    if k:match("Curve_Score") then return curve end
+end
+local tea=load("gameplay/tea",R,C)
+item.DefaultPrice=600
+check(not pcall(tea.sync) and #shop.Goods==15,"旧版 600 资源不能与新版脚本混用")
+item.DefaultPrice=3000
+item.Modifiers=map({bonus=2})
+check(not pcall(tea.sync) and #shop.Goods==15,"异常加成阻止供货")
+item.Modifiers=map({})
+local knownMerchants=dialog.Map_Data_InteractiveEntity
+dialog.Map_Data_InteractiveEntity=map({})
+tea.sync()
+check(#shop.Goods==16 and not saved.data[item],"新档尚无商人库存表时仍有商品")
+dialog.Map_Data_InteractiveEntity=knownMerchants
+tea.sync();tea.sync()
+check(#shop.Goods==16 and shop.Goods[16][good].DefaultPrice==3000 and shop.Goods[16][init]==3 and saved.data[item][stock]==3 and tea.active(char),"新茶 3000、库存 3 及当前效果")
+saved.data[item][stock]=0;tea.reset();tea.sync()
+check(saved.data[item][stock]==0 and #shop.Goods==16,"重复读档不补库存")
+char.CurrentIndulgence=nil
+check(not tea.active(char),"跨天清除")
+char.CurrentIndulgence=item
+C.state="off";tea.sync()
+check(not tea.active(char) and shop.Goods[16][chance]==0 and shop.Goods[16][restock]==2 and char.num==3,"停用保留")
+C.state="on";tea.sync()
+check(shop.Goods[16][restock]==1 and saved.data[item][stock]==0,"重新启用后等待正常补货")
+C.state="pending";save.InLoading=true
+check(not pcall(tea.clean) and char.num==3,"读档保护")
+save.InLoading=false;save.InSaving=true
+check(not pcall(tea.clean) and char.num==3,"保存保护")
+save.InSaving=false;tea.clean();tea.sync()
+check(not saved.data[item] and saved.data[silver][stock]==2 and char.num==0 and char.CurrentIndulgence==nil,"仅清理当前档自有数据")
+C.state="on"
+local gem=obj("gem")
+cfg.GemMaterial=typeList({gem})
+cfg.MineralQualityFactor_Trade=map({1,1,1,1.8,2.5,6})
+function tableData:ForEachRow(f)
+    f("Ruby",{MaterialIndex=2,Price=3,PriceExponent=1,OreAsMaterial=gem,GemRank=2,bEnableQuality=true,MineralName="红宝石"})
+    f("Iron",{MaterialIndex=3,Price=0,PriceExponent=1,OreAsMaterial=obj("iron"),GemRank=0,MineralName="铁"})
+end
+local groups={}
+for i=1,6 do
+    groups[i]={GroupId=i,VoxelPositions={1,2},MineralIdentificationInfo={MineralName="Ruby",MineralQuality=i,bAnomalyVariant=i==6}}
+end
+local output=obj("data",{Index_MaxVoxelNum=2,Map_IndexToVoxelNum=map({[2]=12,[3]=35}),
+    Map_IndexToVoxelDamagedRatio=map({[2]=0.1}),ContinuousMineralVoxelGroups=array(groups)})
+local ore=obj("ore",{["Output Data"]=output})
+local result=load("estimation/minerals",R).scan(ore)
+check(#result.groups==6 and result.weight==12 and result.activation and result.groups[1].damage==nil and not result.other,"全部品质及同矿物破损不误分摊")
+local W=load("ui/widgets",R)
+local V=load("ui/insight",R,W)
+local function lines(data,inline,eligible,best,msg)
+    local rows={}
+    V.describe(data,inline,eligible,best,msg,function(value,color,size)
+        assert(size<=13)
+        rows[#rows+1]=value
+    end)
+    return rows
+end
+local rock={groups={},weight=36,total=3587,complete=true}
+for i,w in ipairs({23,6,7}) do
+    rock.groups[i]={quality=i==3 and "普通" or "优良",name="铍铝镁锌石",weight=w,price=({2681,467,439})[i]}
+end
+local rows=lines(rock,true,false)
+check(#rows==4 and rows[1]:find("36g   ≈$3,587",1,true) and rows[2]:find("23g  ≈$2,681",1,true) and rows[4]:find("7g  ≈$439",1,true),"多晶体汇总和单颗估价均标注货币符号")
+local single={groups={{quality="完美",name="鸽血红宝石",weight=159,price=110939,damage=0.049,active=true}}}
+rows=lines(single,true,true,{method="圆形明亮式切割法",score=205,rank="SSS",price=300000,weight=97,retention=0.61,delta=105532})
+check(#rows==3 and rows[1]:find("圆形明亮式") and rows[2]:find("205分 SSS") and rows[3]:find("≈$300,000",1,true) and rows[3]:find("+$105,532",1,true)
+    and not table.concat(rows):find("鸽血红"),"单颗详情只追加推荐、成品和差额")
+rows=lines(single,true,true,nil,"计算中")
+check(#rows==1 and rows[1]=="计算中","等待时不重复原石详情")
+rows=lines(single,false,false)
+check(#rows==1 and rows[1]:find("活化") and rows[1]:find("损4.9%%") and rows[1]:find("≈$110,939",1,true),"无原版卡片时保留单颗成分与破损")
+single.groups[1].price=nil
+check(not lines(single,true,false)[1]:find("≈"),"岩石只含一颗晶体也保留条目，未知价格不显示")
+local border={}
+function border:SetBrushColor(c)self.color=c end
+function border:SetPadding()end
+function border:AddChild()end
+local originalMake=W.make
+W.make=function()return border end
+check(W.background(nil,nil,0.68).color.A==0.68 and W.background(nil,nil).color.A==0.96,"附加面板半透明，设置背景不变")
+W.make=originalMake
+do
+    local loadAsset,makeWidget=R.load,R.widget
+    local details={}
+    local children={}
+    function children:ClearChildren()self.count=0 end
+    function children:GetChildrenCount()return self.count end
+    function children:GetChildAt(i)return details[i+1] end
+    local panel={EstimateRows=children}
+    function panel:AppendEstimatedAbilities(power,name,active)
+        assert(power==6.075861 and name=="Ruby" and active==single.activation)
+        children.count=#details
+    end
+    R.load=function()return obj("estimate")end
+    R.widget=function()return panel end
+    local function detail(title,num,warning)
+        return obj("WBP_DetailItem_C",{MainText={ToString=function()return title end},
+            Num={ToString=function()return num end},RedText=warning})
+    end
+    local estimate={method="圆形明亮式切割法",score=205,rank="SSS",price=78885,weight=37.075496,
+        retention=0.607795,delta=66815,power=6.075861}
+    single.majorName="Ruby"
+    single.activation=false
+    details={obj("WBP_GCMCTitleDeco_C"),detail("刻面宝石售价","+ 49%")}
+    local function render()
+        local texts,colors={},{}
+        local function append(value,color,size,top,grade)
+            texts[#texts+1]=value
+            colors[#texts]=grade or color
+        end
+        V.describe(single,true,true,estimate,nil,append)
+        V.abilityRows(nil,single,estimate,append)
+        return texts,colors
+    end
+    local texts,tints=render()
+    check(#texts==5 and texts[3]=="成品 ≈$78,885   (+$66,815)" and texts[4]=="预估能力：" and texts[5]=="刻面宝石售价    +49%"
+        and tints[4]==4 and tints[5]==5,"预估能力单列，标题用卓越紫，能力用完美黄")
+    estimate.delta=-1250
+    check(render()[3]=="成品 ≈$78,885   (−$1,250)","负收益的符号在货币符号前")
+    local titles={}
+    V.describe(rock,true,true,estimate,nil,function(value,color,size,top)
+        if value:find("矿物感知") or value:find("推荐") then titles[#titles+1]={color,size,top} end
+    end)
+    check(#titles==2 and titles[1][1]==titles[2][1] and titles[1][2]==titles[2][2] and titles[1][3]==titles[2][3],"矿物感知与推荐采用相同标题样式")
+    single.activation=true
+    details[3]=detail("测试属性","- 10 %",true)
+    details[4]=detail("存在活化异常","",true)
+    local multiple,colors=render()
+    check(#multiple==7 and multiple[6]:find("测试属性    -10%",1,true) and colors[6]==5
+        and multiple[7]:find("存在活化异常") and colors[7]==W.red,"多能力只标注一次，保留负值和红色活化提示")
+    details={}
+    local empty=render()
+    check(empty[4]=="预估能力：" and empty[5]=="暂无明细" and empty[6]:find("随机负面效果"),"缺少明细时不编造百分比")
+    R.load,R.widget=loadAsset,makeWidget
+end
+local F=load("estimation/facets",R,C)
+local ranks={"D","D","S","S","SS","SSS","SSS","SSS","SSS"}
+for i,v in ipairs({0,70,100,105,115,130,150,155,205}) do
+    assert(C.save(tostring(v),"on"))
+    assert(F.rank(v,cfg)==ranks[i])
+    local price,power=F.project(110,5,80,1.1,curve:GetFloatValue(v))
+    assert(price==10+v and power==5*curve:GetFloatValue(v))
+end
+check(true,"九档评分、边界和单次倍率（模拟曲线）")
+check(F.project(100,5,80,1,2,100.4)==201 and F.project(100,5,80,1,2,101)==200,"未取整价格回验及降级")
+function ore:IsValidFacetTarget()return self.ready end
+function ore:GetNetWeight(out)out.Value=100 end
+local tableActor=obj("table",{State=3,EstimateWarmItems={},EstimateWarmNext=0})
+registry.BP_FacetingTable_C=tableActor
+local key="Data_17_B034672D4F65A1A6CEF7DFB95097F2B0"
+local methods={}
+for i=1,2 do
+    local name="method"..i
+    methods[i]={[key]=obj(name,{class="BPPDA_Item_FacetMethod_C",Name={ToString=function() return name end},price=i*110})}
+end
+char.Items=map({[9]={ItemDatas_3_28F8F1D544E3D5116DBFFAA42FE6A953=array(methods)}})
+function tableActor:StartFacetEstimateQueue()
+    self.starts=(self.starts or 0)+1
+    self.EstimateWarmNext=0
+    self.EstimateOre=self["Voxel World Ctl"]
+    self.EstimateStone=obj("preview")
+    self.EstimateWarmItems=methods
+end
+function tableActor:AdvanceFacetEstimateQueue()self.EstimateWarmNext=self.EstimateWarmNext+1 end
+function tableActor:ComputeFacetSortEstimate(m,out)
+    self.scans=(self.scans or 0)+1
+    assert(self["Voxel World Ctl"]==ore)
+    if self.fail then error("模拟预览失败") end
+    out.Valid=true;out.Price=m.price;out.Power=1
+end
+function tableActor:GetEstimateWeight(m)return m.weight or 75 end
+function tableActor:GetVoxelWorldGemSellPriceAndPower(preview,m,stone,out)
+    assert(preview and stone==self.EstimateStone)
+    self.quotes=(self.quotes or 0)+1
+    out.FinalPrice=m.raw or m.price/1.1
+end
+function tableActor:ResetFacetEstimates()self.EstimateStone=nil;self.EstimateOre=nil;self.EstimateWarmItems={} end
+local signature=F.signature(char)
+local function complete(engine)
+    local count=0
+    while engine.pending() do
+        local id,best,message,wait=engine.tick()
+        count=count+1
+        if id then return id,best,message,wait,count end
+        assert(count<1000)
+    end
+end
+assert(not F.begin(ore,"bad",signature));F.tick()
+check(not tableActor.EstimateStone,"不满足条件不模拟")
+ore.ready=true
+check(F.begin(ore,"none","")=="暂无已解锁的标准切法" and not F.pending(),"无已解锁切法")
+tableActor.FacetStone=obj("actual")
+F.begin(ore,"busy",signature)
+complete(F)
+check(not F.pending() and not tableActor.EstimateStone and R.valid(tableActor.FacetStone),"加工时不占用刻面台")
+tableActor.FacetStone=nil
+F.begin(ore,"partial","method1")
+local _,partial=complete(F)
+check(partial.method=="method1","跳过未解锁切法")
+F.begin(ore,"score",signature);F.tick();C.score=105;F.tick()
+check(not F.pending() and not tableActor.EstimateStone,"改变预估评分时取消在途任务")
+C.score=205
+assert(F.begin(ore,"ok",signature))
+local id,best=complete(F)
+check(id=="ok" and best.method=="method2" and best.retention==0.75 and not tableActor.EstimateStone,"逐帧优选与清理")
+assert(F.begin(ore,"fail",signature));F.tick();tableActor.fail=true
+check(not pcall(F.tick) and tableActor["Voxel World Ctl"]==nil,"异常时还原刻面对象")
+F.cancel()
+assert(F.begin(ore,"cancel",signature));F.tick()
+tableActor.EstimateStone=obj("real")
+F.cancel()
+check(tableActor.EstimateStone:GetAddress()=="real","不清理其他正在使用的刻面预览")
+local target=load("gameplay/target",R)
+local function visible(name,params)
+    local w=obj(name,params)
+    function w:IsInViewport()return true end
+    function w:IsVisible()return true end
+    return w
+end
+local pc=obj("controller")
+local function scene(class,params,expected)
+    pc.Pawn=obj(class,params)
+    assert(target(pc)==expected,class)
+end
+local card=visible("card",{["Voxel World Ctl"]=ore})
+function FindAllOf()return {} end
+scene("BP_ReceptionTable_C",{WBP_ReceptionTable_OreMerchant=visible("shop"),CurrentClickedOre=ore},ore)
+scene("BP_ReceptionTable_C",{WBP_ReceptionTable_OreMerchant=visible("shop"),QuickPurchaseHoveredOre=ore},ore)
+scene("BP_BuyOreWorkPawn_C",{WBP_BazaarHoverOre=visible("hover"),["Hit Actor"]=ore,Ores={ore}},ore)
+scene("BP_BuyOreWorkPawn_C",{WBP_BazaarHoverOre=visible("hover"),["Hit Actor"]=obj("desk"),Ores={ore}},nil)
+scene("BP_OreStorage_C",{["WBP Storage Click Ore"]=card},ore)
+scene("BP_Workbench_C",{WBP_Workbench=visible("work"),CurrentVoxelWorldCtl=ore},ore)
+scene("BP_WorkPawn_Auction_C",{SessionSelected=true,WBP_Auction=visible("bid"),CurrentLot={
+    Ore_VoxelWorldCtl_5_D0CCD18644847C35E9DA699D56F41C07=ore}},ore)
+scene("BP_Monolith_C",{FacilityId={ToString=function()return "催化石碑" end},RitualState=3,
+    WBP_Monolith=visible("done"),SelectedOre=ore},ore)
+function FindAllOf()return {card} end
+scene("BP_FacetingTable_C",{State=2,WBP_Facet_SelectMethod=visible("methods"),EstimateOre=ore},nil)
+scene("BP_FacetingTable_C",{State=2,WBP_Facet_SelectMethod=visible("free",{FreeFacetOn=true}),EstimateOre=ore},nil)
+scene("BP_FacetingTable_C",{State=1,WBP_Facet_SelectMethod=visible("methods"),EstimateOre=ore},nil)
+scene("BP_FacetingTable_C",{State=3,WBP_Faceting=visible("cutting")},nil)
+check(true,"切换场景，选法及加工时即使旧卡片可见也不显示感知")
+tableActor.State=2
+tableActor.fail=false
+tableActor.FacetStone=obj("working")
+tableActor.EstimateStone=obj("separate")
+tableActor.EstimateOre=ore
+tableActor["Voxel World Ctl"]=ore
+tableActor.WBP_Facet_SelectMethod=visible("methods")
+tableActor.EstimateWarmNext=2
+assert(F.begin(ore,"selected",signature))
+local _,_,_,waiting=complete(F)
+check(waiting and not F.available() and tableActor.EstimateStone:GetAddress()=="separate" and tableActor.FacetStone:GetAddress()=="working","原版选法时保持加工对象与预览不变")
+local previous=obj("previous")
+tableActor.FacetStone=nil
+tableActor.WBP_Facet_SelectMethod=nil
+tableActor["Voxel World Ctl"]=previous
+check(not F.available(),"保留其他预览对象")
+tableActor:ResetFacetEstimates()
+tableActor.State=1
+tableActor.EstimateWarmNext=53
+check(F.available(),"退出选法后旧原石引用不再阻止估价")
+assert(F.begin(ore,"after-exit",signature))
+F.tick();assert(tableActor["Voxel World Ctl"]==previous)
+local _,resumed=complete(F)
+check(resumed.method=="method2" and tableActor["Voxel World Ctl"]==previous and tableActor.EstimateWarmNext==53 and not tableActor.EstimateStone,"取消刻面后换原石恢复推荐并保留旧引用和游标")
+tableActor.FacetEstimatePending=true
+assert(F.begin(ore,"transition",signature))
+F.tick()
+assert(not tableActor.EstimateStone)
+tableActor.FacetEstimatePending=false
+F.tick();F.cancel()
+check(F.available() and tableActor["Voxel World Ctl"]==previous,"切换中等候，原版释放后恢复")
+do
+    -- 53 种切法中首尾同价，最后一项更重。用逐项报价作基准。
+    for i=3,53 do
+        local name="method"..i
+        methods[i]={[key]=obj(name,{class="BPPDA_Item_FacetMethod_C",Name={ToString=function()return name end},
+            price=i==53 and 1100 or 53-i+10,weight=i==53 and 82 or 75})}
+    end
+    methods[1][key].price=1100
+    local all=F.signature(char)
+    for _,score in ipairs({0,70,100,105,115,130,150,155,205}) do
+        C.score=score
+        local expected
+        for _,entry in ipairs(methods) do
+            local m=entry[key]
+            local value,power=F.project(m.price,1,m.weight or 75,1.1,curve:GetFloatValue(score),m.price/1.1)
+            if not expected or value>expected.price or (value==expected.price and (m.weight or 75)>expected.weight) then
+                expected={method=m:GetFullName(),price=value,power=power,weight=m.weight or 75}
+            end
+        end
+        tableActor.scans,tableActor.quotes=0,0
+        assert(F.begin(ore,"batch",all))
+        local _,winner,_,_,ticks=complete(F)
+        assert(winner.method==expected.method and winner.price==expected.price and winner.power==expected.power and winner.weight==expected.weight)
+        assert(tableActor.scans==53 and tableActor.quotes==2 and ticks>=15 and ticks<=54)
+        if score==205 then print("53 methods: ticks="..ticks.." scans="..tableActor.scans.." quotes="..tableActor.quotes) end
+    end
+    check(true,"九档分数分批推荐与全量报价一致，同价选更重的切法")
+    local savedClock=os.clock
+    local elapsed=0
+    os.clock=function()elapsed=elapsed+0.003;return elapsed end
+    local slow=load("estimation/facets",R,C)
+    os.clock=savedClock
+    tableActor.scans=0
+    slow.begin(ore,"slow",all);slow.tick();slow.tick()
+    check(tableActor.scans==1 and slow.pending(),"耗时超过预算时主动让出本轮")
+    slow.cancel()
+    for i=53,3,-1 do methods[i]=nil end
+    methods[1][key].price=110
+end
+local hooks={}
+function RegisterHook(path,f)hooks[path:match(":(.+)$")]=f end
+function RegisterLoadMapPreHook(f)hooks.map=f end
+function LoopInGameThreadWithDelay(n,f)hooks[n]=f end
+local nativeLoad=loadfile
+local view={}
+function loadfile(file,...)
+    if file:match("ui/insight.lua$") then
+        return function()return {
+            close=function()view={} end,clear=function()return false end,
+            show=function(_,_,_,best,msg)view={best=best,msg=msg} end
+        }end
+    end
+    if file:match("management/config.lua$") then return function()return C end end
+    return nativeLoad(file,...)
+end
+dofile(root.."main.lua")
+loadfile=nativeLoad
+hooks.map()
+check(hooks[240] and hooks[600] and hooks[120] and hooks[16],"独立入口与事件注册")
+pc.Pawn=obj("BP_OreStorage_C",{["WBP Storage Click Ore"]=card})
+registry.BP_GCMCPlayerController_C=pc
+registry.BP_ReceptionTable_C=obj("reception")
+char.CurrentIndulgence=item
+output.TotalVoxelNum=47
+output.TotalAnomalyVariantVoxelNum=2
+output.ImpurityRate=0
+output.CorruptedRatio=0
+tableActor.FacetEstimatePending=true
+hooks[600]();hooks[120]()
+for i=1,100 do hooks[16]() end
+hooks[120]()
+assert(view.msg=="等待刻面台空闲…" and not tableActor.EstimateStone)
+tableActor.FacetEstimatePending=false
+hooks[120]()
+for i=1,4 do hooks[16]() end
+check(view.best and view.best.method=="method2","同一张详情卡在刻面台释放后自动重试")
+pc.Pawn=obj("BP_FacetingTable_C")
+hooks[120]()
+check(not view.best and not view.msg,"进入刻面台即关闭推荐")
+local function reopen()
+    pc.Pawn=obj("BP_FacetingTable_C")
+    hooks[120]()
+    pc.Pawn=obj("BP_OreStorage_C",{["WBP Storage Click Ore"]=visible("new-card",{["Voxel World Ctl"]=ore})})
+    hooks[120]()
+end
+local function recomputed()
+    local starts=tableActor.starts
+    assert(not view.best)
+    for i=1,5 do hooks[16]() end
+    return view.best and tableActor.starts==starts+1
+end
+local starts=tableActor.starts
+reopen()
+check(view.best and tableActor.starts==starts,"同一原石换卡片命中缓存，无需重建刻面队列")
+pc.Pawn=obj("BP_FacetingTable_C")
+hooks[120]()
+hooks.RecalculateOreInfoAndGroups(wrap(ore))
+reopen()
+check(recomputed(),"非当前原石加工后清除历史推荐")
+hooks.CalculateOreInfo(wrap(ore))
+hooks[120]()
+check(recomputed(),"当前原石重算时失效")
+assert(C.save("105","on"))
+reopen()
+check(recomputed() and view.best.score==105,"修改分数后不沿用旧结果")
+registry.BP_OreStorage_C=obj("store",{GetArrangeQuote=function(_,_,_,out)out.HasPrice=true;out.Quote=100 end})
+reopen()
+check(recomputed() and view.best.delta==view.best.price-100,"仓库报价变动触发重算")
+local third="method3"
+methods[3]={[key]=obj(third,{class="BPPDA_Item_FacetMethod_C",Name={ToString=function()return third end},price=330})}
+reopen()
+check(recomputed() and view.best.method==third,"新切法解锁后重算")
+hooks.map();hooks[600]();reopen()
+check(recomputed(),"切换地图清除缓存")
