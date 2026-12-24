@@ -54,12 +54,21 @@ try
     Write(ini,"FacetEstimateScore=155\nState=on\n");
     var actual=File.ReadAllText(main);
     var receipt=Path.Combine(bin,"AbyssalTeaCollection.install.json");
-    Write(receipt,File.ReadAllText(receipt).Replace(Deploy.Version,"0.9.0"));
+    var old=Deploy.Inspect(root).Installed! with { Version="1.0.0" };
+    var added=old.Files.Keys.Where(k=>k.EndsWith("/polish.lua")).ToList();
+    Check(added.Count==2,"包含凝玉茶逻辑与界面");
+    foreach(var path in added)
+    {
+        old.Files.Remove(path);
+        File.Delete(Path.Combine(root,path));
+    }
+    Write(receipt,System.Text.Json.JsonSerializer.Serialize(old));
     Write(main,"old script");
     Write(pack,"old resource");
     Deploy.Apply(root,Operation.Install);
     Check(Deploy.Inspect(root).Installed?.Version==Deploy.Version && File.ReadAllText(main)==actual &&
-        new FileInfo(pack).Length>12 && File.ReadAllText(ini).Contains("155"),"模拟 0.9.0 清单升级并保留评分");
+        added.All(p=>File.Exists(Path.Combine(root,p))) &&
+        new FileInfo(pack).Length>12 && File.ReadAllText(ini).Contains("155"),"模拟 1.0.0 清单升级并保留评分");
     Write(main,"original");
     Reject(()=>Deploy.Apply(root,Operation.Repair,i=>{if(i==12)throw new IOException("中断更新");}),"中断更新");
     Check(File.ReadAllText(main)=="original","回滚已安装版本");
