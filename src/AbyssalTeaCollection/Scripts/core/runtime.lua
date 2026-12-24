@@ -25,7 +25,7 @@ function R.load(path)
     if R.valid(obj) then return obj end
 end
 function R.log(s)
-    print("[AbyssalInsight] "..s.."\n")
+    print("[AbyssalTeaCollection] "..s.."\n")
 end
 local seen={}
 function R.try(key,fn,...)

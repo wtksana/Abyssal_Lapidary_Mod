@@ -1,4 +1,4 @@
-"""Build two new, version-locked UE 5.7 packages using the installed game's schema."""
+"""Build two pairs of version-locked UE 5.7 packages using the installed game's schema."""
 from pathlib import Path
 import hashlib, struct, subprocess, sys, tempfile, shutil
 from PIL import Image, ImageDraw
@@ -8,24 +8,39 @@ work = root/'.work'
 retoc = work/'tools/retoc.exe'
 game = Path(sys.argv[1])
 out = work/'payload/GCMC/Content/Paks'
-target = out/'AbyssalInsight_P.utoc'
+target = out/'AbyssalTeaCollection_P.utoc'
 source = work/'template'
-assets = work/'generated'
-old, new = b'SilverBud', b'AbyssalInsight'
-title = '深渊明眸茶'
-description = ('生长于深渊晶脉缝隙中的奇异茶叶，冲泡后泛着微弱的虹光。饮用后，岩石深处的晶体轮廓与宝石潜藏的力量，皆能映入眼中。\n\n'
-               '矿物感知  ·  当日可查看矿物成分与可刻面原石的推荐切法、售价及能力。')
+assets = work/'generated-teas'
+old = b'SilverBud'
+teas = [
+    (b'AbyssalTea_Insight', '深渊明眸茶', ('生长于深渊晶脉缝隙中的奇异茶叶，冲泡后泛着微弱的虹光。饮用后，岩石深处的晶体轮廓与宝石潜藏的力量，皆能映入眼中。\n\n'
+               '矿物感知  ·  当日可查看矿物成分与可刻面原石的推荐切法、售价及能力。')),
+    (b'AbyssalTea_Purification', '深渊净澜茶',
+     '以深渊净泉冲泡的珍稀茶叶，茶汤清澈如晶，能使心神澄明，涤净晶体中潜藏的异变。\n\n'
+     '活化净化  ·  饮用当日，完成刻面的活化宝石将永久免除活化异常，保留其原有能力与价值。')
+]
 
-def icon():
+def icon(new):
     img = Image.new('RGBA',(512,512))
     g = ImageDraw.Draw(img)
     gold = '#f6dfac'
     g.ellipse((318,222,450,336),outline=gold,width=17)
+    g.arc((61,340,429,451),13,167,fill=gold,width=16)
+    g.rounded_rectangle((177,387,310,411),radius=10,fill=gold)
+    if new == b'AbyssalTea_Purification':
+        g.pieslice((80,62,404,394),0,180,fill='#25478a',outline=gold,width=16)
+        g.ellipse((80,184,404,267),fill='#66bfee',outline=gold,width=14)
+        for x,y,r in [(240,98,57),(155,136,22),(316,135,24)]:
+            g.polygon([(x,y-r*1.23),(x+r*.735,y+r*.18),(x-r*.735,y+r*.18)],fill='#86dbff')
+            g.ellipse((x-r*.83,y-r*.26,x+r*.83,y+r*1.25),fill='#86dbff')
+            g.arc((x-r*.63,y,x+r*.63,y+r),110,180,fill='white',width=max(3,r//8))
+        for y in [270,299]:
+            g.arc((165,y-36,320,y+47),10,170,fill='#b9efff',width=9)
+        img.save(root/'assets/purification.png')
+        return img
     g.pieslice((80,62,404,394),0,180,fill='#174042',outline=gold,width=16)
     g.ellipse((80,184,404,267),fill='#236c6d',outline=gold,width=14)
     g.arc((112,203,372,250),190,345,fill='#a6ffdb',width=7)
-    g.rounded_rectangle((177,387,310,411),radius=10,fill=gold)
-    g.arc((61,340,429,451),13,167,fill=gold,width=16)
     for x,y,s in [(241,105,80),(164,133,34),(336,96,27)]:
         g.polygon([(x,y-s),(x+s*.49,y),(x,y+s),(x-s*.49,y)],fill='#6cddd3',outline=gold,width=7)
         g.polygon([(x,y-s*.78),(x,y+s*.78),(x-s*.37,y)],fill='#fff2cf')
@@ -52,7 +67,7 @@ def u(d,i): return struct.unpack_from('<I',d,i)[0]
 def pack(v): return struct.pack('<i',v)
 def text(v): return pack(-len(v)-1)+v.encode('utf-16le')+b'\0\0'
 
-def header(data, size):
+def header(data, size, new):
     base = 56+u(data,52)
     end = u(data,base+8)
     assert u(data,44)==len(data) and end==base+184 and u(data,base+28)==1
@@ -77,7 +92,7 @@ def header(data, size):
     assert end==u(data,base+40)
     return h.replace(old,new)
 
-def build(f):
+def build(f,new,title,description):
     dst=assets/f.relative_to(source).parent/f.name.replace(old.decode(),new.decode())
     dst.parent.mkdir(parents=True,exist_ok=True)
     d=bytearray(f.with_suffix('.uexp').read_bytes())
@@ -87,8 +102,8 @@ def build(f):
     }, '游戏导出数据已变化，停止构建'
     if f.name.startswith('T_'):
         assert len(d)==5754 and b'PF_DXT5' in d
-        d[10:26]=hashlib.sha256(b'Insight icon').digest()[:16]
-        raw=mips(icon())
+        d[10:26]=hashlib.sha256(new+b' icon').digest()[:16]
+        raw=mips(icon(new))
         dst.with_suffix('.ubulk').write_bytes(raw[:81920])
         pos=138
         for i in range(2,9):
@@ -107,7 +122,7 @@ def build(f):
             d[start:start+32]=hashlib.sha256(new+bytes([start])).hexdigest()[:32].upper().encode()
         d=d[:77]+text(title)+d[87:138]+text(description)+d[198:210]+pack(0)+d[290:]
     dst.with_suffix('.uexp').write_bytes(d)
-    dst.write_bytes(header(f.read_bytes(),len(d)-4))
+    dst.write_bytes(header(f.read_bytes(),len(d)-4,new))
 
 def run(*args):
     subprocess.run([retoc,*args],check=True)
@@ -121,17 +136,18 @@ for p in source.rglob('*.uasset'):
         'c65c0e2871bdf15843f2b4920d73f9a510faa7a3477a398dc214a02df12f999a',
         'cbca5024c781c06d1506df68fe6aec5394fde53d5f627a5f00d4b70da9868ae9'
     }, '游戏模板已变化，停止构建'
-for f in files: build(f)
-run('to-zen',assets,target,'--version','UE5_7','-f','AbyssalInsight')
+for tea in teas:
+    for f in files: build(f,*tea)
+run('to-zen',assets,target,'--version','UE5_7','-f','AbyssalTea_')
 run('verify',target)
 with tempfile.TemporaryDirectory(dir=work) as scratch:
     directory=Path(scratch)
-    for file in list((game/'GCMC/Content/Paks').glob('*.u*'))+list(out.glob('AbyssalInsight_P.*')):
-        if file.stem not in ('global','GCMC-Windows','AbyssalInsight_P'): continue
+    for file in list((game/'GCMC/Content/Paks').glob('*.u*'))+list(out.glob('AbyssalTeaCollection_P.*')):
+        if file.stem not in ('global','GCMC-Windows','AbyssalTeaCollection_P'): continue
         shutil.copyfile(file,directory/file.name)
-    run('to-legacy',directory,directory/'readback','--no-shaders','--no-script-objects','--version','UE5_7','-f','AbyssalInsight')
-    originals=list(assets.rglob('*AbyssalInsight.u*'))
-    assert len(originals)==5
+    run('to-legacy',directory,directory/'readback','--no-shaders','--no-script-objects','--version','UE5_7','-f','AbyssalTea_')
+    originals=list(assets.rglob('*AbyssalTea_*.u*'))
+    assert len(originals)==10
     for f in originals:
         assert f.read_bytes()==(directory/'readback'/f.relative_to(assets)).read_bytes(),f.name
-    print("OK 5 asset roundtrip checks")
+    print("OK 10 asset roundtrip checks")

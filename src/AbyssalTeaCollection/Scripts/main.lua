@@ -1,13 +1,14 @@
--- AbyssalInsight 1.0.3
+-- AbyssalTeaCollection 1.0.0
 local dir=assert(debug.getinfo(1,"S").source:match("^@(.+[/\\])"))
 local function module(name,...) return assert(loadfile(dir..name..".lua"))(...) end
 local R=module("core/runtime")
-local C=module("management/config",dir.."../insight.local.ini")
+local C=module("management/config",dir.."../tea.local.ini")
 local T=module("gameplay/tea",R,C)
 local target=module("gameplay/target",R)
 local M=module("estimation/minerals",R)
 local F=module("estimation/facets",R,C)
 local W=module("ui/widgets",R)
+local P=module("gameplay/purification",R,T,W)
 local S=module("ui/settings",R,W,C,T)
 local V=module("ui/insight",R,W)
 local current,pc,signature,lastCharacter,dirty,lastActive,primed
@@ -130,6 +131,7 @@ local function update()
 end
 RegisterLoadMapPreHook(reset)
 LoopInGameThreadWithDelay(240,function()
+    R.try("purification",P.watch)
     R.try("settings",S.tick,player())
 end)
 LoopInGameThreadWithDelay(600,function()
@@ -151,12 +153,12 @@ LoopInGameThreadWithDelay(600,function()
             R.log("character ready")
         end
         T.sync()
-        local active=T.active(c)
+        local active=T.effect(c) or "none"
         if lastActive~=active then
-            R.log("insight active="..tostring(active))
+            R.log("tea effect="..tostring(active))
             lastActive=active
         end
-        if current and signature and active then signature=F.signature(c) end
+        if current and signature and active=="insight" then signature=F.signature(c) end
     end)
 end)
 LoopInGameThreadWithDelay(120,function()
@@ -186,4 +188,4 @@ LoopInGameThreadWithDelay(F.interval,function()
         R.try("render",show)
     end
 end)
-R.log("v1.0.3 loaded / score="..C.score.." / "..C.state)
+R.log("v1.0.0 loaded / score="..C.score.." / "..C.state)

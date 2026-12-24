@@ -1,4 +1,4 @@
-local root="src/AbyssalInsight/Scripts/"
+local root="src/AbyssalTeaCollection/Scripts/"
 local function load(name,...) return assert(loadfile(root..name..".lua"))(...) end
 local R=load("core/runtime")
 local function check(x,s) assert(x,s);print("OK "..s) end
@@ -43,7 +43,8 @@ local function typeList(t)
     return {ForEach=function(self,fn)for _,v in ipairs(t) do fn(wrap(v)) end end}
 end
 local silver=obj("Indulgence_SilverBud",{Tier=4})
-local item=obj("Indulgence_AbyssalInsight",{class="BPPDA_Item_Indulgence_C",Tier=4,Icon=obj("icon"),DefaultPrice=3000,Modifiers=map({})})
+local item=obj("Indulgence_AbyssalTea_Insight",{class="BPPDA_Item_Indulgence_C",Tier=4,Icon=obj("icon"),DefaultPrice=3000,Modifiers=map({})})
+local purity=obj("Indulgence_AbyssalTea_Purification",{class="BPPDA_Item_Indulgence_C",Tier=4,Icon=obj("icon2"),DefaultPrice=3000,Modifiers=map({})})
 local shop=obj("ItemMerchant_Tea",{Goods={}})
 local merch="AsItemMerchant_Goods_47_CD36ECBA49FA4FB7D9F27E892FD441D4"
 local stock="Dyn_StockNum_30_4992D8DB458C9B0DC034A0805BE0595A"
@@ -55,8 +56,10 @@ for i=1,15 do shop.Goods[i]={[good]=i==4 and silver or obj("other"..i)} end
 local saved=map({[silver]={[stock]=2}})
 local dialog=obj("dialog",{Map_Data_InteractiveEntity=map({[shop]={[merch]=saved}})})
 local char=obj("char",{num=3,CurrentIndulgence=item})
-function char:GetNumOfItem(id,res) assert(id==item);res.Num=self.num end
+char.pure=2
+function char:GetNumOfItem(id,res) assert(id==item or id==purity);res.Num=id==item and self.num or self.pure end
 function char:ModifyItemWithNum(id,num,refresh,res)
+    if id==purity then assert(num==-2);self.pure=self.pure+num;return end
     assert(id==item and num==-3 and refresh);self.num=self.num+num;res.Success=true
 end
 local save=obj("save")
@@ -68,7 +71,8 @@ local curve=obj("curve")
 function curve:GetFloatValue(n) return 0.1+n/100 end
 function StaticFindObject(k)
     if k:find("BP_VoxelWorldCtl_C:",1,true) then return obj(k) end
-    if k:match("Indulgence_AbyssalInsight") then return item end
+    if k:match("Indulgence_AbyssalTea_Insight") then return item end
+    if k:match("Indulgence_AbyssalTea_Purification") then return purity end
     if k:match("ItemMerchant_Tea") then return shop end
     if k:match("DT_MineralMaterial") then return tableData end
     if k:match("Curve_Score") then return curve end
@@ -83,12 +87,16 @@ item.Modifiers=map({})
 local knownMerchants=dialog.Map_Data_InteractiveEntity
 dialog.Map_Data_InteractiveEntity=map({})
 tea.sync()
-check(#shop.Goods==16 and not saved.data[item],"新档尚无商人库存表时仍有商品")
+check(#shop.Goods==17 and not saved.data[item],"新档尚无商人库存表时仍有商品")
 dialog.Map_Data_InteractiveEntity=knownMerchants
 tea.sync();tea.sync()
-check(#shop.Goods==16 and shop.Goods[16][good].DefaultPrice==3000 and shop.Goods[16][init]==3 and saved.data[item][stock]==3 and tea.active(char),"新茶 3000、库存 3 及当前效果")
+check(#shop.Goods==17 and shop.Goods[16][good].DefaultPrice==3000 and shop.Goods[16][init]==3 and saved.data[item][stock]==3 and tea.active(char),"新茶 3000、库存 3 及当前效果")
+check(shop.Goods[17][good]==purity and saved.data[purity][stock]==3,"净澜茶独立供货")
+char.CurrentIndulgence=purity
+check(tea.effect(char)=="purification" and not tea.active(char),"净化不附带感知")
+saved.data[purity][stock]=1
 saved.data[item][stock]=0;tea.reset();tea.sync()
-check(saved.data[item][stock]==0 and #shop.Goods==16,"重复读档不补库存")
+check(saved.data[item][stock]==0 and saved.data[purity][stock]==1 and #shop.Goods==17,"重复读档不补库存")
 char.CurrentIndulgence=nil
 check(not tea.active(char),"跨天清除")
 char.CurrentIndulgence=item
@@ -101,8 +109,49 @@ check(not pcall(tea.clean) and char.num==3,"读档保护")
 save.InLoading=false;save.InSaving=true
 check(not pcall(tea.clean) and char.num==3,"保存保护")
 save.InSaving=false;tea.clean();tea.sync()
-check(not saved.data[item] and saved.data[silver][stock]==2 and char.num==0 and char.CurrentIndulgence==nil,"仅清理当前档自有数据")
+check(not saved.data[item] and not saved.data[purity] and char.pure==0 and saved.data[silver][stock]==2 and char.num==0 and char.CurrentIndulgence==nil,"仅清理当前档自有数据")
 C.state="on"
+do
+    local P=load("gameplay/purification",R,tea,{green={},color=function(x)return x end})
+    local oldName=FName
+    function FName(x) return {ToString=function()return x end} end
+    local function effects(t)
+        return {Contains=function(_,key)return t[key:ToString()]~=nil end,
+            Remove=function(_,key)t[key:ToString()]=nil end}
+    end
+    local actor=obj("facet",{CurrentActivationEffectId=FName("WorkRange"),AnomalyVariantRatio=1})
+    local pool={WorkRange=5,Other=10}
+    cfg.GemAnomalyVariantDebuffsPool=effects(pool)
+    local values={WorkRange=5,OverallSell=66,Other=-2}
+    local function finish() P.finish(wrap(actor),nil,nil,wrap(effects(values))) end
+    char.CurrentIndulgence=item
+    finish()
+    assert(values.WorkRange)
+    char.CurrentIndulgence=purity
+    save.InSaving=true;finish();save.InSaving=false
+    C.state="off";finish();C.state="pending";finish();C.state="on"
+    check(values.WorkRange==5,"明眸茶、保存中和停用时不净化")
+    local function id()return actor.CurrentActivationEffectId:ToString()end
+    actor.CurrentActivationEffectId=FName("OverallSell")
+    assert(not pcall(finish) and values.OverallSell==66)
+    actor.CurrentActivationEffectId=FName("WorkRange")
+    local fail=effects(values)
+    fail.Remove=function() error("readonly") end
+    check(not pcall(P.finish,wrap(actor),nil,nil,wrap(fail)) and id()=="WorkRange","输出不可写时还原标识")
+    finish();finish()
+    check(id()=="None" and not values.WorkRange and pool.WorkRange==5 and values.Other==-2
+        and values.OverallSell==66 and actor.AnomalyVariantRatio==1,"仅移除抽中的异常，不按符号或池全量过滤")
+    local before=FText
+    FText=function(v)return v end
+    local text={SetText=function(self,v) self.val=v end,SetColorAndOpacity=function() end}
+    local row=obj("row",{class="WBP_DetailItem_C",RedText=true,Text={TextBlock=text},
+        CodexStringID=FName("Process_MineralProperty_Activation")})
+    local ctx=wrap({EstimateRows={GetChildrenCount=function()return 1 end,GetChildAt=function()return row end}})
+    P.preview(ctx,nil,nil,wrap(false));assert(row.RedText)
+    P.preview(ctx,nil,nil,wrap(true))
+    check(not row.RedText and text.val=="活化异常已抑制","净澜茶原版预览提示")
+    char.CurrentIndulgence=nil;FName=oldName;FText=before
+end
 local gem=obj("gem")
 cfg.GemMaterial=typeList({gem})
 cfg.MineralQualityFactor_Trade=map({1,1,1,1.8,2.5,6})
