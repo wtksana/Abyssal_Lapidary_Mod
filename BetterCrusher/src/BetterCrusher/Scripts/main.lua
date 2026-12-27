@@ -1,4 +1,4 @@
--- BetterCrusher 1.0.1
+-- BetterCrusher 1.0.2
 local dir=assert(debug.getinfo(1,"S").source:match("^@(.+[/\\])"))
 local function module(name,...) return assert(loadfile(dir..name..".lua"))(...) end
 local R=module("core/runtime")
@@ -20,4 +20,4 @@ LoopInGameThreadWithDelay(250,function()
     R.try("labels",labels)
     R.try("settings",settings.tick,R.first("BP_GCMCPlayerController_C") or R.first("PlayerController"))
 end)
-R.log("v1.0.1 loaded")
+R.log("v1.0.2 loaded")

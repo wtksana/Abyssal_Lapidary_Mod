@@ -5,7 +5,7 @@
 | 项目 | 开发与测试 | 发布 |
 |---|---|---|
 | [更多嗜好品·地渊茗百道](AbyssalTeaCollection/README.md) | [原生构建](AbyssalTeaCollection/scripts/native.ps1) · [报告](AbyssalTeaCollection/docs/验证报告.md) | [v1.3.1](AbyssalTeaCollection/dist/v1.3.1/) · [工坊 3862353251](https://steamcommunity.com/sharedfiles/filedetails/?id=3862353251) |
-| [更好的破碎机](BetterCrusher/README.md) | [原生构建](BetterCrusher/scripts/native.ps1) · [报告](BetterCrusher/docs/验证报告.md) | [v1.0.1](BetterCrusher/dist/v1.0.1/) · [工坊资料](BetterCrusher/docs/Workshop.md) |
+| [破碎机拓展升级](BetterCrusher/README.md) | [原生构建](BetterCrusher/scripts/native.ps1) · [报告](BetterCrusher/docs/验证报告.md) | [v1.0.2](BetterCrusher/dist/v1.0.2/) · [工坊 3864343724](https://steamcommunity.com/sharedfiles/filedetails/?id=3864343724) |
 
 ## 本地构建
 

@@ -4,8 +4,8 @@ LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
 1 RT_MANIFEST "installer/native/app.manifest"
 101 RCDATA ".work/native/payload.lzms"
 1 VERSIONINFO
- FILEVERSION 1,0,1,0
- PRODUCTVERSION 1,0,1,0
+ FILEVERSION 1,0,2,0
+ PRODUCTVERSION 1,0,2,0
  FILEOS 0x40004
  FILETYPE 1
  BEGIN
@@ -13,10 +13,10 @@ LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
  BEGIN
    BLOCK "040904B0"
    BEGIN
-     VALUE "FileDescription", "Better Crusher Setup\0"
-     VALUE "FileVersion", "1.0.1\0"
-     VALUE "ProductName", "Better Crusher\0"
-     VALUE "ProductVersion", "1.0.1\0"
+     VALUE "FileDescription", "Crusher Upgrades Setup\0"
+     VALUE "FileVersion", "1.0.2\0"
+     VALUE "ProductName", "Crusher Upgrades\0"
+     VALUE "ProductVersion", "1.0.2\0"
    END
  END
  BLOCK "VarFileInfo"
@@ -26,7 +26,7 @@ LANGUAGE LANG_NEUTRAL, SUBLANG_NEUTRAL
  END
 100 DIALOGEX 0,0,360,225
 STYLE DS_CENTER | DS_MODALFRAME | WS_CAPTION | WS_SYSMENU
-CAPTION "Better Crusher"
+CAPTION "Crusher Upgrades"
 FONT 10, "Microsoft YaHei UI"
 BEGIN
     LTEXT "", 10,0,0,0,0,SS_NOPREFIX

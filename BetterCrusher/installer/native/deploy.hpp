@@ -42,7 +42,7 @@ wstring message() {
     }
     catch (...) { return tr(L"安装器出现错误。",L"Setup failed."); }
 }
-constexpr auto modVersion = "1.0.1";
+constexpr auto modVersion = "1.0.2";
 const string bin = "GCMC/Binaries/Win64/", loader = bin+"ue4ss/";
 const string mod = loader+"Mods/BetterCrusher/", pack = "GCMC/Content/Paks/BetterCrusher_P.";
 const string receipt = bin+"BetterCrusher.install.json";

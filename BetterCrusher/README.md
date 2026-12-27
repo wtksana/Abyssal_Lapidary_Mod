@@ -1,6 +1,6 @@
-# 更好的破碎机 · Better Crusher
+# 破碎机拓展升级 · Crusher Upgrades
 
-v1.0.1 面向 Steam Build 27480323。新增六次升级，沿用原版设施存档和费用系统。运行时仅需 UE4SS 4.0.0。
+v1.0.2 面向 Steam Build 27480323。新增六次升级，沿用原版设施存档和费用系统。运行时仅需 UE4SS 4.0.0。
 
 [使用说明](docs/使用说明.md) · [English guide](docs/Guide-English.md) · [实机报告](docs/验证报告.md) · [工坊介绍](docs/Workshop.md)
 
@@ -11,7 +11,7 @@ v1.0.1 面向 Steam Build 27480323。新增六次升级，沿用原版设施存�
     .\scripts\setup.ps1
     .\scripts\native.ps1 -Bin 'C:\Tools\llvm-mingw\bin' -Game 'C:\Programs\Steam\steamapps\common\Abyssal Lapidary'
 
-构建从已安装的游戏中读取升级模板，核对 Build 和模板哈希，生成独立 IoStore 包并反向读取校验。已有本版本缓存可加 -SkipAssets。脚本运行 Lua、原生安装器测试和 EXE 内嵌资源校验，产物位于 dist/v1.0.1/。不启动游戏或上传工坊。自绘图标已包含在源码中，运行 python scripts/art.py 可重新生成图标和封面，需 Pillow 和 Windows 字体。
+构建从已安装的游戏中读取升级模板，核对 Build 和模板哈希，生成独立 IoStore 包并反向读取校验。已有本版本缓存可加 -SkipAssets。脚本运行 Lua、原生安装器测试和 EXE 内嵌资源校验，产物位于 dist/v1.0.2/。不启动游戏或上传工坊。自绘图标已包含在源码中，运行 python scripts/art.py 可重新生成图标和封面，需 Pillow 和 Windows 字体。
 
 ## 代码
 

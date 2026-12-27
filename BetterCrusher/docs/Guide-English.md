@@ -1,13 +1,13 @@
-# Better Crusher v1.0.1
+# Crusher Upgrades v1.0.2
 
 Six new upgrades for the original Crusher. Raise capacity to 120 kg, increase materials gained to 150% and protect gems from extra crushing damage.
 
 ## Install or update
 
 1. Windows 10 or 11 x64, Steam game 1.0.7, Build 27480323. Quit the game and back up %LOCALAPPDATA%\GCMC\Saved\SaveGames.
-2. Extract the player ZIP. Run BetterCrusher-Setup-v1.0.1.exe and verify the folder containing GCMC.exe. Use Browse if needed.
+2. Extract the player ZIP. Run BetterCrusher-Setup-v1.0.2.exe and verify the folder containing GCMC.exe. Use Browse if needed.
 3. Choose Install mod, Update / Reinstall or Repair. The offline installer includes official UE4SS 4.0.0 and its license. It reuses compatible files. Resolve loader conflicts before proceeding.
-4. Launch from Steam. Open facility upgrades, select Crusher and hold to upgrade as usual. Settings → Better Crusher shows your levels and effects. Progress is saved in the current game slot.
+4. Launch from Steam. Open facility upgrades, select Crusher and hold to upgrade as usual. Settings → Crusher Upgrades shows your levels and effects. Progress is saved in the current game slot.
 
 ## Upgrade paths
 
@@ -36,7 +36,7 @@ Lv.4 halves extra damage to retained gems. Lv.5 prevents extra damage. Neither r
 ## Reset each save before removal
 
 1. Back up every affected save. Empty the crusher, finish processing, collect all results and close the upgrades screen.
-2. Open Settings → Better Crusher → Reset this save and confirm. Levels above the original caps drop to 3 / 2 / 3. Lower levels stay unchanged. Money, materials and time are not refunded. Completed results are kept.
+2. Open Settings → Crusher Upgrades → Reset this save and confirm. Levels above the original caps drop to 3 / 2 / 3. Lower levels stay unchanged. Money, materials and time are not refunded. Completed results are kept.
 3. Save to a new slot and verify it. Repeat for each save. If a reset fails, do not save. Reload your backup.
 4. Quit the game and run Setup to uninstall. Shared UE4SS and other mods stay installed. Removing the mod first can leave unresolved levels. Reinstall the matching version to reset them.
 

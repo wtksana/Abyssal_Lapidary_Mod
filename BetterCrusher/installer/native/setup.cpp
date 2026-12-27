@@ -75,11 +75,11 @@ struct Window {
         EnableWindow(item(Remove),installed);
     }
     void language() {
-        auto name=tr(L"更好的破碎机",L"Better Crusher");
+        auto name=tr(L"破碎机拓展升级",L"Crusher Upgrades");
         SetWindowTextW(dlg,(name+tr(L" · 安装程序",L" · Setup")).c_str());
         SendDlgItemMessageW(dlg,Title,WM_SETFONT,WPARAM(zh?titleZh:titleEn),FALSE);
         set(Title,name);
-        set(Sub,tr(L"安装器 v1.0.1     /     模组 v1.0.1     ·     Windows x64",L"Setup v1.0.1     /     Mod v1.0.1     ·     Windows x64"));
+        set(Sub,tr(L"安装器 v1.0.2     /     模组 v1.0.2     ·     Windows x64",L"Setup v1.0.2     /     Mod v1.0.2     ·     Windows x64"));
         set(Folder,tr(L"Steam 游戏目录",L"Steam game folder"));
         set(Language,tr(L"English",L"简体中文"));
         set(Browse,tr(L"浏览",L"Browse"));
@@ -120,7 +120,7 @@ struct Window {
         try {
             apply(root(),op);
             result=(id==Remove?tr(L"卸载完成，保留了共享加载器。",L"Uninstalled. Shared UE4SS was kept."):
-                tr(L"完成。请从 Steam 启动游戏，打开设置中的「更好的破碎机」。",L"Done. Start the game from Steam and open Settings → Better Crusher."))
+                tr(L"完成。请从 Steam 启动游戏，打开设置中的「破碎机拓展升级」。",L"Done. Start the game from Steam and open Settings → Crusher Upgrades."))
                 +tr(L"\n日志位于 ",L"\nLog: ")+(localStore()/"install.log").wstring();
             ok=true;
         } catch (...) { result=message(); }

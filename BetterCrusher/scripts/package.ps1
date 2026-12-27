@@ -1,10 +1,10 @@
 $ErrorActionPreference='Stop'
 Set-Location "$PSScriptRoot\.."
-$version='1.0.1'
+$version='1.0.2'
 $out="$PWD/dist/v$version"
 $exe="$out/BetterCrusher-Setup-v$version.exe"
 $source="$out/BetterCrusher-Source-v$version.zip"
-$players="$out/更好的破碎机-v$version-玩家版.zip"
+$players="$out/破碎机拓展升级-v$version-玩家版.zip"
 $info=(Get-Item $exe).VersionInfo
 if ($info.FileVersion -ne $version -or $info.ProductVersion -ne $version) {throw '版本不匹配'}
 $guide=Get-Content docs/使用说明.md -Raw

@@ -58,8 +58,8 @@ for x in (32,45):
 cover.paste(icon.resize((644,644),Image.Resampling.LANCZOS),(278,103),icon.resize((644,644),Image.Resampling.LANCZOS))
 def text(y,s,font,size,color):
     d.text((600,y),s,fill=color,font=ImageFont.truetype('C:/Windows/Fonts/'+font,size),anchor='mm')
-text(858,'更好的破碎机','msyhbd.ttc',138,light)
-text(995,'B E T T E R   C R U S H E R','arialbd.ttf',52,gold)
+text(858,'破碎机拓展升级','msyhbd.ttc',131,light)
+text(995,'C R U S H E R   U P G R A D E S','arialbd.ttf',46,gold)
 for x in range(500,701,50):
     d.polygon([(x,1060),(x+14,1074),(x,1088),(x-14,1074)],'#75e7dd')
 cover.resize((1024,1024),Image.Resampling.LANCZOS).save(out/'cover.png')
