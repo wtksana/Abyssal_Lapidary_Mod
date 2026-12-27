@@ -52,7 +52,7 @@ local function mount(menu,pc,previous)
         slot:SetSize({Value=1,SizeRule=1})
         add(w,fn,visible)
     end
-    W.line(menu,body,title.."    v1.0.0",W.gold,22,12)
+    W.line(menu,body,title.."    v1.0.1",W.gold,22,12)
     st.status=W.line(menu,body,"",W.green,16)
     W.line(menu,body,tr("宝石保护","Gem protection"),W.gold,20,20)
     W.line(menu,body,tr("四级将额外损伤减半，五级不再造成额外损伤。两种模式下都只保护保留的宝石。",

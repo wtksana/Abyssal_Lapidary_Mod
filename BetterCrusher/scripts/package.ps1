@@ -1,6 +1,6 @@
 $ErrorActionPreference='Stop'
 Set-Location "$PSScriptRoot\.."
-$version='1.0.0'
+$version='1.0.1'
 $out="$PWD/dist/v$version"
 $exe="$out/BetterCrusher-Setup-v$version.exe"
 $source="$out/BetterCrusher-Source-v$version.zip"

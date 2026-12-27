@@ -33,14 +33,19 @@ for maximum in (60000,90000,120000):
     assert any(row[2]=='0' and row[4]=='true' and float(row[5])==maximum for row in moves)
     assert any(row[2]=='1' and row[4]=='false' for row in moves)
 print('OK hardness 9 conversion, material yield and three capacity limits')
-costs=[list(map(float,row)) for row in rows('paid','deduct')]
+costs=[list(map(float,row)) for row in rows('paid101','deduct')]
 assert costs==[
-    [9000,-150,10000,2000,200,0,0,0],[18000,-180,15000,3000,500,0,0,0],
-    [7200,-120,0,1500,200,0,0,0],[13500,-150,0,0,350,150,80,0],
-    [24000,-180,0,0,600,0,200,100],[12000,-150,0,0,300,200,0,80],
-    [30000,-180,0,0,600,0,300,200]]
-assert 'repeat false' in read('paid')
+    [9000,-120,10000,2000,200,0,0,0],[18000,-120,15000,3000,500,0,0,0],
+    [7200,-120,0,1500,200,0,0,0],[13500,-120,0,0,350,150,80,0],
+    [12000,-120,0,0,300,200,0,80],
+    [30000,-120,0,0,600,0,300,200]]
+assert 'repeat false' in read('paid101')
 assert 'levels 5/5/5' in read('five') and 'reset 5/5/5 -> 3/2/3' in read('english')
 assert 'reset 2/1/4 -> 2/1/3' in read('clean')
 assert 'bc 3 2 3 0 60000.0' in read('removed') and 'HouseUpgradeUnit_粉碎机' in read('removed')
-print('OK actual deductions for seven upgrades, persistence, partial and full reset, reload after removal')
+assert 'migrated yield 5 -> 4' in read('paid101')
+assert 'icons 5 4 5' in read('paid101')
+assert 'levels 3/4/3' in read('reload101') and 'migrated yield' not in read('reload101')
+for level,rate in [(3,1.2),(4,1.5)]:
+    assert any(int(row[1])==level and abs(float(row[5])-rate)<1e-6 for row in rows('paid101','bc'))
+print('OK six upgrades, level limits, 120% and 150%, save migration and reload')

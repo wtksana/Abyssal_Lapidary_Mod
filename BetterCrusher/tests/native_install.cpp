@@ -73,7 +73,7 @@ int wmain() {
         reject(Op::Remove,L"Invalid manifest");
         write(receiptFile,now);
         auto old=inspect(root).installed;
-        old.version="0.9.0";
+        old.version="1.0.0";
         for (auto p:{"ui/labels.lua","gameplay/protection.lua"}) {
             auto key=mod+"Scripts/"+p;
             old.files.erase(key); fs::remove(root/key);

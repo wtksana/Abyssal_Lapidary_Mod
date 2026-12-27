@@ -1,32 +1,33 @@
-# Better Crusher v1.0.0
+# Better Crusher v1.0.1
 
-Seven new upgrades for the original Crusher. Raise capacity to 120 kg, increase materials gained to 150% and protect gems from extra crushing damage.
+Six new upgrades for the original Crusher. Raise capacity to 120 kg, increase materials gained to 150% and protect gems from extra crushing damage.
 
 ## Install or update
 
 1. Windows 10 or 11 x64, Steam game 1.0.7, Build 27480323. Quit the game and back up %LOCALAPPDATA%\GCMC\Saved\SaveGames.
-2. Extract the player ZIP. Run BetterCrusher-Setup-v1.0.0.exe and verify the folder containing GCMC.exe. Use Browse if needed.
+2. Extract the player ZIP. Run BetterCrusher-Setup-v1.0.1.exe and verify the folder containing GCMC.exe. Use Browse if needed.
 3. Choose Install mod, Update / Reinstall or Repair. The offline installer includes official UE4SS 4.0.0 and its license. It reuses compatible files. Resolve loader conflicts before proceeding.
 4. Launch from Steam. Open facility upgrades, select Crusher and hold to upgrade as usual. Settings → Better Crusher shows your levels and effects. Progress is saved in the current game slot.
 
 ## Upgrade paths
 
+Each new upgrade takes 120 minutes. Existing Lv.5 yield becomes Lv.4 on load and keeps its 150% bonus. No costs are refunded. Existing Lv.3 and Lv.4 saves receive the new rates. Save to a new slot after updating.
+
 The three branches advance independently once the Crusher is unlocked. The first two have no extra license requirement. Both new strength levels require license level 7.
 
 Max Capacity
-Lv.4   90 kg    $9,000    150 min   Rock ×10,000, Base Metal ×2,000, Noble Metal ×200
-Lv.5   120 kg   $18,000   180 min   Rock ×15,000, Base Metal ×3,000, Noble Metal ×500
+Lv.4   90 kg    $9,000    120 min   Rock ×10,000, Base Metal ×2,000, Noble Metal ×200
+Lv.5   120 kg   $18,000   120 min   Rock ×15,000, Base Metal ×3,000, Noble Metal ×500
 
 Materials Gained
-Lv.3   105%   $7,200    120 min   Base Metal ×1,500, Noble Metal ×200
-Lv.4   120%   $13,500   150 min   Noble Metal ×350, Corundum ×150, Noble Crystal ×80
-Lv.5   150%   $24,000   180 min   Noble Metal ×600, Noble Crystal ×200, Diamond ×100
+Lv.3   120%   $7,200    120 min   Base Metal ×1,500, Noble Metal ×200
+Lv.4   150%   $13,500   120 min   Noble Metal ×350, Corundum ×150, Noble Crystal ×80
 
 Pulverising Strength
-Lv.4   Precision crushing    $12,000   150 min   Noble Metal ×300, Corundum ×200, Diamond ×80
-Lv.5   Lossless separation   $30,000   180 min   Noble Metal ×600, Noble Crystal ×300, Diamond ×200
+Lv.4   Precision crushing    $12,000   120 min   Noble Metal ×300, Corundum ×200, Diamond ×80
+Lv.5   Lossless separation   $30,000   120 min   Noble Metal ×600, Noble Crystal ×300, Diamond ×200
 
-All seven steps cost $113,700 and take 18 hours 30 minutes in game. Normal time limits apply.
+All six steps cost $89,700 and take 12 hours in game. Normal time limits apply.
 
 ## What is protected?
 

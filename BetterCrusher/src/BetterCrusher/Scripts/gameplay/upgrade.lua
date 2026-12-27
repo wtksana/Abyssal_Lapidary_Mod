@@ -1,13 +1,13 @@
 local R=...
-local U={caps={3,2,3},ids={"Capacity","MaterialYield","Strength"}}
+local U={caps={3,2,3},maxLevels={5,4,5},ids={"Capacity","MaterialYield","Strength"}}
 local original=R.asset("HouseUpgrade/HouseUpgradeUnit_粉碎机")
 local extension=R.asset("HouseUpgrade/HouseUpgradeUnit_BetterCrusher")
 local function validate(asset)
     assert(R.valid(asset) and asset.FacilityId:ToString()=="粉碎机" and #asset.Fields==4,"unit unavailable")
     for i,id in ipairs(U.ids) do
         local field=asset.Fields[i+1]
-        assert(field.FieldId:ToString()==id and #field.Levels==6,"invalid branch: "..id)
-        for j=1,6 do assert(field.Levels[j].Level==j-1,"invalid level") end
+        assert(field.FieldId:ToString()==id and #field.Levels==U.maxLevels[i]+1,"invalid branch: "..id)
+        for j=1,#field.Levels do assert(field.Levels[j].Level==j-1,"invalid level") end
     end
 end
 function U.key(i)
@@ -49,6 +49,14 @@ function U.tick()
     end
     if R.busy() then U.last=nil;return end
     local levels=U.levels()
+    -- v1.0.0 saved the same 150% bonus as level 5.
+    if levels[2]==5 then
+        h:SetUpgradeLevel(U.key(2),U.maxLevels[2])
+        levels=U.levels()
+        assert(levels[2]==U.maxLevels[2],"unable to migrate material yield")
+        U.last=nil
+        R.log("migrated yield 5 -> 4")
+    end
     local key=table.concat(levels,"/")
     if key~=U.last then
         local k=StaticFindObject("/Script/Engine.Default__KismetSystemLibrary")

@@ -9,13 +9,12 @@ tool = root.parent/'.work/tools/retoc.exe'
 asset = 'HouseUpgradeUnit_BetterCrusher'
 package = '/Game/AGCMC/HouseUpgrade/'+asset
 prices = {
-    6: [(4,90000,9000,150,[(4,10000),(0,2000),(3,200)]),
-        (5,120000,18000,180,[(4,15000),(0,3000),(3,500)])],
-    7: [(3,1.05,7200,120,[(0,1500),(3,200)]),
-        (4,1.2,13500,150,[(3,350),(1,150),(33,80)]),
-        (5,1.5,24000,180,[(3,600),(33,200),(2,100)])],
-    8: [(4,9,12000,150,[(3,300),(1,200),(2,80)]),
-        (5,9,30000,180,[(3,600),(33,300),(2,200)])]
+    6: [(4,90000,9000,120,[(4,10000),(0,2000),(3,200)]),
+        (5,120000,18000,120,[(4,15000),(0,3000),(3,500)])],
+    7: [(3,1.2,7200,120,[(0,1500),(3,200)]),
+        (4,1.5,13500,120,[(3,350),(1,150),(33,80)])],
+    8: [(4,9,12000,120,[(3,300),(1,200),(2,80)]),
+        (5,9,30000,120,[(3,600),(33,300),(2,200)])]
 }
 
 def integer(i):
@@ -71,7 +70,7 @@ def extend(z):
     output=bytearray(z)
     for branch,start,end,original in [(8,3457,4414,4),(7,2377,3296,3),(6,804,2153,4)]:
         assert z[start:start+4]==integer(original)
-        output[start:start+4]=integer(6)
+        output[start:start+4]=integer(original+len(prices[branch]))
         output[end:end]=b''.join(record(branch,*p) for p in prices[branch])
     return output
 

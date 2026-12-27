@@ -18,9 +18,17 @@ function FindAllOf() return {} end
 local U=module("gameplay/upgrade",R)
 U.key=function(i)return i end
 U.actor,U.machine,U.unit=h,b,{}
+function StaticFindObject()
+    return {Conv_SoftObjectReferenceToString=function(_,path) return {ToString=function()return path end} end}
+end
+h.UpgradeUnits={"HouseUpgrade/HouseUpgradeUnit_BetterCrusher"}
+U.slot=1
+busy=true;U.tick();assert(table.concat(levels)=="555")
+busy=false;U.tick();assert(table.concat(levels)=="545")
+U.tick();assert(table.concat(levels)=="545")
 local t=module("management/rollback",R,U)
 local function blocked()
-    assert(not pcall(t.restore,h) and table.concat(levels)=="555")
+    assert(not pcall(t.restore,h) and table.concat(levels)=="545")
 end
 for _,k in ipairs({"CrusherState","CurrentWeightGrams","PendingSpawnCount","CollectPendingCallbacks","ReturningRawOreWeightGrams"}) do
     b[k]=1;blocked();b[k]=0

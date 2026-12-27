@@ -13,9 +13,8 @@ local function update()
     end
     pair(2,4,"60 kg","90 kg")
     pair(2,5,"90 kg","120 kg")
-    pair(3,3,"90%","105%")
-    pair(3,4,"105%","120%")
-    pair(3,5,"120%","150%")
+    pair(3,3,"90%","120%")
+    pair(3,4,"120%","150%")
     set(4,4,tr("精密破碎 · 硬度 9 · 额外损伤减半","Precision · Hardness 9 · Half added damage"),
         tr("精密破碎 · 改良破碎机的传动结构，使其能够更精确地分离岩石与宝石。保留宝石的额外损伤降低 50%。最大硬度仍为 9。",
            "Precision crushing · Halves added damage to retained gems in both modes. Maximum hardness stays at 9."))
