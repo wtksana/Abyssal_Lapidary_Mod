@@ -10,6 +10,7 @@ if not manifest:match('"appid"%s+"3797790"') or not manifest:match('"buildid"%s+
     return
 end
 local U=module("gameplay/upgrade",R)
+module("gameplay/protection",R,U).install()
 LoopInGameThreadWithDelay(250,function()
     R.try("language",R.refreshLanguage)
     R.try("registration",U.tick)
