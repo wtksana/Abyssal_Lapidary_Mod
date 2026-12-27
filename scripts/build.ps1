@@ -1,4 +1,4 @@
-param([string]$Game='C:\Programs\Steam\steamapps\common\Abyssal Lapidary',[switch]$SkipAssets)
+param([string]$Game='C:\Programs\Steam\steamapps\common\Abyssal Lapidary',[switch]$SkipAssets,[switch]$NativePayload)
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
 Set-Location "$PSScriptRoot\.."
@@ -9,13 +9,14 @@ $bin="GCMC/Binaries/Win64"
 $ue="$bin/ue4ss"
 $mod="$ue/Mods/AbyssalTeaCollection"
 $tool=Join-Path $PWD '.work/tools'
-Set-Content '.work/mods.txt' '; Mods enabled per folder' -Encoding ascii
+$stage=if($NativePayload){New-Item -ItemType Directory -Force .work/native}else{Get-Item .work}
+Set-Content "$stage/mods.txt" '; Mods enabled per folder' -Encoding ascii
 $files=[ordered]@{
     "$bin/dwmapi.dll"="$tool/dwmapi.dll"
     "$ue/LICENSE"="$tool/ue4ss/LICENSE"
     "$ue/UE4SS.dll"="$tool/ue4ss/UE4SS.dll"
     "$ue/UE4SS-settings.ini"="$tool/ue4ss/UE4SS-settings.ini"
-    "$ue/Mods/mods.txt"="$PWD/.work/mods.txt"
+    "$ue/Mods/mods.txt"="$stage/mods.txt"
     "$mod/enabled.txt"="$PWD/src/AbyssalTeaCollection/enabled.txt"
 }
 foreach ($script in Get-ChildItem src/AbyssalTeaCollection/Scripts -Filter *.lua -File -Recurse) {
@@ -26,7 +27,7 @@ foreach($ext in 'pak','utoc','ucas'){
     $pack="GCMC/Content/Paks/AbyssalTeaCollection_P.$ext"
     $files[$pack]="$PWD/.work/payload/$pack"
 }
-$zip=Join-Path $PWD '.work\payload.zip'
+$zip=Join-Path $stage 'payload.zip'
 $stream=[IO.File]::Create($zip)
 try {
     $archive=[IO.Compression.ZipArchive]::new($stream,'Create')
@@ -34,5 +35,6 @@ try {
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,$files[$name],$name) | Out-Null
     }
 } finally { if($archive){$archive.Dispose()};$stream.Dispose() }
+if ($NativePayload) { return }
 dotnet publish installer -c Release -o dist -p:NuGetAudit=false
 Get-FileHash 'dist\AbyssalTeaCollection-Setup-v1.3.0.exe' | Format-List

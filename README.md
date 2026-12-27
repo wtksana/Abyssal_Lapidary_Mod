@@ -30,7 +30,7 @@
 
 1. 首次安装前备份整个 `%LOCALAPPDATA%\GCMC\Saved` 文件夹。建议用独立存档试用。详见 [验证报告](docs/验证报告.md)。
 2. **AbyssalTeaCollection v1.0.0 至 v1.2.1 用户**可直接更新，保留原有茶饮和设置。启用模组并读档后，已喝的模组茶会转入独立记录，保留当日效果并释放普通嗜好品名额。**单茶旧测试版 AbyssalInsight 用户**请先用旧版设置页清理要继续玩的存档，另存并核对。完全退出游戏后用旧版安装器卸载 AbyssalInsight。两版物品标识、配置和安装路径独立，不支持迁移。未清理的历史存档如需保留旧物品引用，卸载旧版时勾选保留资源包。
-3. 退出游戏后运行 `dist/AbyssalTeaCollection-Setup-v1.3.0.exe`。安装器自动查找 Steam 库，也可手动选择游戏根目录。内置 .NET 10 和 UE4SS 4.0.0，支持离线安装。兼容的官方加载器会复用。安装程序未签名，可用 `dist/SHA256SUMS.txt` 检查校验值。
+3. 退出游戏后运行 `AbyssalTeaCollection-Setup-v1.3.1.exe`。原生安装器适用于 Windows 10 / 11 x64，内置 UE4SS 4.0.0，支持离线安装和复用兼容的官方加载器。会自动查找 Steam 库，也可手动选择游戏根目录。安装程序未签名，可用同目录的 `SHA256SUMS.txt` 检查校验值。此次仅更新安装器，模组仍为 v1.3.0，已安装同版的玩家无需重装。
 4. 在主菜单或 Esc 设置中打开「更多嗜好品·地渊茗百道」。固定预估评分默认 205，仅接受 0 至 205 的整数，所有存档共用。该设置只影响杨枝甘露预估。
 5. 整块矿石只列内含原石，`≈$` 表示估价，损表示已确认的破损率。多颗时首行汇总颗数、宝石重量和可确认的合计估价。单颗可刻面原石的原版详情下方仅追加推荐和预估，成品价后的括号为相对当前原石报价的增减。选法和实际加工界面只用游戏原有显示。拍卖会等场景使用半透明附加面板。自由刻面不参与推荐。
 
@@ -60,15 +60,15 @@
 
 ## 开发与复现
 
-使用 PowerShell 7、.NET 10 SDK、Python 3.14 和本地对应版本游戏。首次准备工具和还原 .NET 依赖需要联网。准备至少 6 GB 临时空间供资源回读。源码包仅包含代码、自绘图标、测试和文档。
+原生安装器使用 PowerShell 7、Python 3.14、[LLVM-MinGW](https://github.com/mstorsjo/llvm-mingw/releases) x64 UCRT 和本地对应版本游戏。首次准备工具需要联网。准备至少 6 GB 临时空间供资源回读。源码包仅包含代码、自绘图标、测试和文档。
 
 ```powershell
 .\scripts\setup.ps1
-.\scripts\build.ps1 -Game 'C:\Programs\Steam\steamapps\common\Abyssal Lapidary'
-.\scripts\test.ps1
-.\scripts\package.ps1
+.\scripts\native.ps1 -Bin 'C:\Tools\llvm-mingw\bin' -Game 'C:\Programs\Steam\steamapps\common\Abyssal Lapidary'
 ```
 
-`build.ps1` 从本机对应版本读取物品、贴图和剧情变量的序列化模板，通过哈希检查后生成独立物品、自绘图标和三条专用饮用日记录。`-SkipAssets` 可在本机构建过资源且仅修改脚本或安装器时复用上次资源。测试仅使用模拟对象、临时安装目录和安装器的只读校验入口。脚本不会启动游戏或部署到 Steam 目录。
+`native.ps1` 调用 `build.ps1 -NativePayload` 生成独立物品、自绘图标和三条专用饮用日记录，使用 Windows LZMS 压缩，静态链接 C++ 运行库。脚本会执行 Lua 测试、模拟安装和回滚测试，校验 EXE 的内嵌文件和 DLL 依赖，再将玩家包、源码包、安装程序和校验值输出到 `dist/v1.3.1/`。已有资源时可加 `-SkipAssets`。脚本不会启动游戏或部署到 Steam 目录。
+
+复现时可用 LLVM-MinGW 20261215 UCRT x86_64，将 `-Bin` 改成实际工具链路径。原有的 `build.ps1`、`test.ps1`、`package.ps1` 单独运行仍用于旧版 .NET 10 安装器。
 
 运行时只依赖 [UE4SS 4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0)，内嵌官方 MIT 许可证。资源构建工具 [retoc 0.1.5](https://github.com/trumank/retoc/releases/tag/v0.1.5) 仅用于开发。不读取或修改其他模组的设置和注册表项。

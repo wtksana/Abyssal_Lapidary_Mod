@@ -13,7 +13,7 @@ for p in root.glob("src/**/*.lua"):
 with tempfile.TemporaryDirectory(dir=".work") as tmp:
     lua.globals().tmpFile=str(Path(tmp)/'test.ini')
     lua.execute(Path('tests/behavior.lua').read_text(encoding='utf-8'))
-with zipfile.ZipFile('.work/payload.zip') as z:
+with zipfile.ZipFile(sys.argv[1] if len(sys.argv)>1 else '.work/payload.zip') as z:
     assert not z.testzip()
     for file in root.glob('src/AbyssalTeaCollection/**/*'):
         if file.is_file():
