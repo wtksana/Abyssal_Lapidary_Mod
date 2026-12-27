@@ -1,0 +1,61 @@
+local R=...
+local U={caps={3,2,3},ids={"Capacity","MaterialYield","Strength"}}
+local original=R.asset("HouseUpgrade/HouseUpgradeUnit_粉碎机")
+local extension=R.asset("HouseUpgrade/HouseUpgradeUnit_BetterCrusher")
+local function validate(asset)
+    assert(R.valid(asset) and asset.FacilityId:ToString()=="粉碎机" and #asset.Fields==4,"unit unavailable")
+    for i,id in ipairs(U.ids) do
+        local field=asset.Fields[i+1]
+        assert(field.FieldId:ToString()==id and #field.Levels==6,"invalid branch: "..id)
+        for j=1,6 do assert(field.Levels[j].Level==j-1,"invalid level") end
+    end
+end
+function U.key(i)
+    return {FacilityId=U.unit.FacilityId,FieldId=U.unit.Fields[i+1].FieldId}
+end
+function U.levels()
+    local levels={}
+    for i=1,3 do levels[i]=U.actor:GetUpgradeLevel(U.key(i)) end
+    return levels
+end
+function U.ready()
+    return R.valid(U.actor) and R.valid(U.unit) and R.valid(U.machine)
+end
+local function attach(h,b)
+    local k=StaticFindObject("/Script/Engine.Default__KismetSystemLibrary")
+    local found
+    for i=1,#h.UpgradeUnits do
+        local path=k:Conv_SoftObjectReferenceToString(h.UpgradeUnits[i]):ToString()
+        if path==original or path==extension then
+            assert(not found,"duplicate crusher unit")
+            found=i
+        end
+    end
+    assert(found,"original crusher unit unavailable")
+    local unit=R.load(extension)
+    validate(unit)
+    h.UpgradeUnits[found]=k:Conv_ObjectToSoftObjectReference(unit)
+    assert(k:Conv_SoftObjectReferenceToString(h.UpgradeUnits[found]):ToString()==extension,"registration failed")
+    U.actor,U.machine,U.unit,U.slot=h,b,unit,found
+    R.log("registered independent upgrade unit")
+end
+function U.tick()
+    local h=R.first("BP_HouseUpgradeSaveActor_C")
+    local b=R.first("BP_OreCrusher_C")
+    if not h or not b then U.actor,U.machine,U.last=nil,nil,nil;return end
+    if not U.ready() or not R.same(h,U.actor) or not R.same(b,U.machine) then
+        attach(h,b)
+        U.last=nil
+    end
+    if R.busy() then U.last=nil;return end
+    local levels=U.levels()
+    local key=table.concat(levels,"/")
+    if key~=U.last then
+        local k=StaticFindObject("/Script/Engine.Default__KismetSystemLibrary")
+        if k:Conv_SoftObjectReferenceToString(h.UpgradeUnits[U.slot]):ToString()~=extension then attach(h,b) end
+        b:RefreshUpgradeEffects()
+        U.last=key
+        R.log("levels "..key)
+    end
+end
+return U
