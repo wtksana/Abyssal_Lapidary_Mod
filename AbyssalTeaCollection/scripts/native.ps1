@@ -1,6 +1,6 @@
 param(
     [string]$Game='C:\Programs\Steam\steamapps\common\Abyssal Lapidary',
-    [string]$Bin="$PSScriptRoot\..\.work\native\llvm-mingw-20261215-ucrt-x86_64\bin",
+    [string]$Bin="$PSScriptRoot\..\..\.work\native\llvm-mingw-20261215-ucrt-x86_64\bin",
     [switch]$SkipAssets
 )
 $ErrorActionPreference='Stop'

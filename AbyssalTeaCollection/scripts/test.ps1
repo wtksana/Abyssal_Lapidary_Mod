@@ -1,7 +1,7 @@
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
 Set-Location "$PSScriptRoot\.."
-$env:PYTHONPATH="$PWD\.work\py"
+$env:PYTHONPATH="$PWD\..\.work\py"
 python tests/test.py
 dotnet run --project tests/InstallTests.csproj -p:NuGetAudit=false
 $hash=(Get-FileHash .work/payload.zip).Hash

@@ -2,13 +2,14 @@ param([string]$Game='C:\Programs\Steam\steamapps\common\Abyssal Lapidary',[switc
 $ErrorActionPreference='Stop'
 $PSNativeCommandUseErrorActionPreference=$true
 Set-Location "$PSScriptRoot\.."
-$env:PYTHONPATH="$PWD\.work\py"
-if (!(Test-Path .work\tools\retoc.exe)) { & .\scripts\setup.ps1 }
+$env:PYTHONPATH="$PWD\..\.work\py"
+New-Item -ItemType Directory -Force .work | Out-Null
+if (!(Test-Path ../.work\tools\retoc.exe)) { & .\scripts\setup.ps1 }
 if (!$SkipAssets) {python scripts/assets.py $Game}
 $bin="GCMC/Binaries/Win64"
 $ue="$bin/ue4ss"
 $mod="$ue/Mods/AbyssalTeaCollection"
-$tool=Join-Path $PWD '.work/tools'
+$tool=Join-Path $PWD '../.work/tools'
 $stage=if($NativePayload){New-Item -ItemType Directory -Force .work/native}else{Get-Item .work}
 Set-Content "$stage/mods.txt" '; Mods enabled per folder' -Encoding ascii
 $files=[ordered]@{

@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw
 
 root = Path(__file__).resolve().parents[1]
 work = root/'.work'
-retoc = work/'tools/retoc.exe'
+retoc = root.parent/'.work'/'tools/retoc.exe'
 game = Path(sys.argv[1])
 out = work/'payload/GCMC/Content/Paks'
 target = out/'AbyssalTeaCollection_P.utoc'
