@@ -11,7 +11,7 @@ $guide=Get-Content docs/使用说明.md -Raw
 $english=Get-Content docs/Guide-English.md -Raw
 $files=@(Get-Item README.md,.gitignore,assets/crusher.ico,src/BetterCrusher/enabled.txt)
 $files+=Get-ChildItem -File -Recurse src -Filter '*.lua'
-$files+=Get-ChildItem -File scripts/*.ps1,scripts/*.py,tests/*.lua,tests/*.py,docs/*.md
+$files+=Get-ChildItem -File scripts/*.ps1,scripts/*.py,tests/*.lua,tests/*.py,docs/*.md,docs/workshop/*.jpg,docs/workshop/*.png
 $files+=Get-ChildItem -File installer/native/*.cpp,installer/native/*.hpp,installer/native/*.rc,installer/native/*.manifest,tests/native_install.cpp
 $stream=[IO.File]::Create($source)
 try {
