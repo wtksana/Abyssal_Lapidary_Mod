@@ -2,7 +2,7 @@
 
 ## 简体中文
 
-订阅后需手动安装。仅支持 Windows x64，Steam 版 1.0.7，Build 27480323。离线安装器内含 UE4SS 4.0.0，无需其他模组或工坊管理器。
+订阅后需手动安装。仅支持 Windows x64，Steam 版 1.0.7+，Build 27480323+。离线安装器内含 UE4SS 4.0.0，无需其他模组或工坊管理器。
 
 今天想挑矿石、修裂纹，还是给活化宝石刻面？到茶商处挑一杯，在茶几享用。每款基础价 $5,000，每次补货各 3 份。每天每款限一次，可以三款同喝，再选一种原版普通嗜好品。
 
@@ -14,7 +14,7 @@
 
 1. 订阅并等待下载完成。Steam 库中右键游戏 → 管理 → 浏览本地文件。
 2. 向上两级回到 steamapps，进入 workshop\content\3797790，打开以本页面地址中 id= 后面的数字命名的文件夹。
-3. 解压玩家版 ZIP，运行 AbyssalTeaCollection-Setup-v1.3.0.exe，核对游戏目录，点击“安装模组”。
+3. 解压玩家版 ZIP，运行 AbyssalTeaCollection-Setup-v1.3.4.exe，核对游戏目录，点击“安装模组”。
 4. 从 Steam 启动，在“设置 → 更多嗜好品·地渊茗百道”调整预估评分。模组跟随游戏语言，提供简体中文和英文。
 
 更新后需重新运行安装器。取消订阅不会卸载模组。卸载前请按包内《使用说明.txt》逐档备份、清理、另存，再退出游戏用安装器卸载。未清理的旧档请保留物品资源包。
@@ -23,7 +23,7 @@
 
 ## English
 
-Manual installation required after subscribing. For Abyssal Lapidary on Steam, Windows x64, version 1.0.7, Build 27480323. The offline installer includes UE4SS 4.0.0. No extra mod or Workshop manager is required.
+Manual installation required after subscribing. For Abyssal Lapidary on Steam, Windows x64, version 1.0.7+, Builds 27480323+. The offline installer includes UE4SS 4.0.0. No extra mod or Workshop manager is required.
 
 Buy three new drinks from the Tea Merchant and enjoy them at the Tea Table. Each costs $5,000 and restocks to three servings. Enjoy each once a day in any combination alongside one regular Indulgence.
 
@@ -35,9 +35,13 @@ Close the game and back up %LOCALAPPDATA%\GCMC\Saved first. The installer is uns
 
 1. Subscribe and wait for the download. Right-click the game in Steam → Manage → Browse local files.
 2. Go up two folders to steamapps. Open workshop\content\3797790 and find the folder matching the number after id= in this page's URL.
-3. Extract the player ZIP. Run AbyssalTeaCollection-Setup-v1.3.0.exe, check the game folder and click Install mod.
+3. Extract the player ZIP. Run AbyssalTeaCollection-Setup-v1.3.4.exe, check the game folder and click Install mod.
 4. Start the game from Steam. Open Settings → More Indulgences to adjust estimates. The mod displays Simplified Chinese or English according to your game language.
 
 Run the new installer after each update. Unsubscribing does not uninstall the mod. Follow Guide-English.txt to back up, clean and resave each affected slot before uninstalling. Keep item assets for uncleared saves.
 
 Unofficial fan project, unaffiliated with the game developer or beverage brands.
+
+## 版本兼容
+
+最低要求为 Steam Build 27480323（1.0.7），最近验证至 27716229（1.0.8）。其他达到最低要求的 Build 可以继续安装，请先备份存档。遇到接口不兼容提示时，请停用相关功能并查看 UE4SS.log。旧版用户需运行本次安装器更新。此后游戏更新时，若功能正常，无需重装。

@@ -5,6 +5,7 @@ namespace tea {
 enum Control { Title=10, Sub, Folder, Edit, Browse, Language, Game, Loader, Status, Hint, Keep, Install, Repair, Remove };
 constexpr COLORREF ink=RGB(17,32,33), accent=RGB(13,91,78), muted=RGB(73,91,93), paper=RGB(247,250,249);
 struct Window {
+    bool untested=false;
     HWND dlg;
     int dpi;
     HBRUSH background=CreateSolidBrush(paper);
@@ -50,14 +51,22 @@ struct Window {
         SendMessageW(dlg,WM_SETICON,ICON_BIG,LPARAM(LoadIconW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(1))));
     }
     void refresh() {
+        untested=false;
         bool allowed=false, installed=false;
         wstring game,loaderLabel,status,hint;
         try {
             auto state=inspect(root());
             installed=!state.installed.files.empty();
             allowed=state.supported && !state.old;
-            game=tr(L"游戏版本      ",L"Game       ")+(state.supported? L"1.0.7   ·   Build 27480323":
-                tr(L"版本不支持或未找到 Steam 清单",L"Unsupported version or missing Steam manifest"));
+            game=tr(L"游戏版本      ",L"Game       ");
+            untested=state.supported && !state.verified();
+            if (!state.supported) game+=tr(L"需要 Build 27480323 或更高版本及有效的 Steam 清单",
+                                          L"Requires Build 27480323 or newer and a valid Steam manifest");
+            else {
+                if (state.verified()) game+=state.buildId==latestTested?L"1.0.8   ·   ":L"1.0.7   ·   ";
+                game+=L"Build "+wide(to_string(state.buildId));
+                if (untested) game+=tr(L"   ·   未验证，安装前请备份存档",L"   ·   Untested. Back up saves before installing.");
+            }
             loaderLabel=L"UE4SS         ";
             try {
                 loaderLabel+=state.checkLoader()? tr(L"已安装 4.0.0",L"4.0.0 installed") :
@@ -69,7 +78,9 @@ struct Window {
             else if (!installed) status+=tr(L"未安装",L"Not installed");
             else if (state.installed.files.size()==3) status+=tr(L"仅保留物品资源",L"Item assets only");
             else status+=tr(L"已安装 v",L"Installed v")+wide(state.installed.version);
-            hint=tr(L"操作前请退出游戏，首次使用请备份存档。",L"Close the game and back up your saves before continuing.");
+            hint=untested?tr(L"最低 1.0.7  ·  最近验证 1.0.8  ·  请先退出游戏，部分功能可能不兼容。",
+                             L"Min 1.0.7  ·  Tested to 1.0.8  ·  Quit first. Some features may not work."):
+                tr(L"操作前请退出游戏，首次使用请备份存档。",L"Close the game and back up your saves before continuing.");
         } catch (...) { game=message(); }
         set(Game,game); set(Loader,loaderLabel); set(Status,status); set(Hint,hint);
         set(Install,installed?tr(L"更新 / 重新安装",L"Update / Reinstall"):tr(L"安装模组",L"Install mod"));
@@ -83,7 +94,7 @@ struct Window {
         SetWindowTextW(dlg,(name+tr(L" · 安装程序",L" · Setup")).c_str());
         SendDlgItemMessageW(dlg,Title,WM_SETFONT,WPARAM(zh?titleZh:titleEn),FALSE);
         set(Title,name);
-        set(Sub,tr(L"安装器 v1.3.1     /     模组 v1.3.0     ·     Windows x64",L"Setup v1.3.1     /     Mod v1.3.0     ·     Windows x64"));
+        set(Sub,tr(L"安装器 v1.3.4     /     模组 v1.3.4     ·     Windows x64",L"Setup v1.3.4     /     Mod v1.3.4     ·     Windows x64"));
         set(Folder,tr(L"Steam 游戏目录",L"Steam game folder"));
         set(Language,tr(L"English",L"简体中文"));
         set(Browse,tr(L"浏览",L"Browse"));
@@ -165,7 +176,7 @@ INT_PTR CALLBACK dialog(HWND h,UINT msg,WPARAM w,LPARAM l) {
         case WM_CTLCOLORDLG: return INT_PTR(win->background);
         case WM_CTLCOLORSTATIC: {
             auto id=GetDlgCtrlID(HWND(l));
-            SetTextColor(HDC(w),id==Title?accent:(id==Sub || id==Hint)?muted:ink);
+            SetTextColor(HDC(w),id==Game && win->untested?RGB(143,86,0):id==Title?accent:(id==Sub || id==Hint)?muted:ink);
             SetBkColor(HDC(w),paper);
             return INT_PTR(win->background);
         }

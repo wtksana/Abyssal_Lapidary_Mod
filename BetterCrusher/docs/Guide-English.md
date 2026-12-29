@@ -1,11 +1,11 @@
-# Crusher Upgrades v1.0.2
+# Crusher Upgrades v1.0.4
 
 Six new upgrades for the original Crusher. Raise capacity to 120 kg, increase materials gained to 150% and protect gems from extra crushing damage.
 
 ## Install or update
 
-1. Windows 10 or 11 x64, Steam game 1.0.7, Build 27480323. Quit the game and back up %LOCALAPPDATA%\GCMC\Saved\SaveGames.
-2. Extract the player ZIP. Run BetterCrusher-Setup-v1.0.2.exe and verify the folder containing GCMC.exe. Use Browse if needed.
+1. Windows 10 or 11 x64, Steam game 1.0.7 or later (minimum Build 27480323). Quit the game and back up %LOCALAPPDATA%\GCMC\Saved\SaveGames.
+2. Extract the player ZIP. Run BetterCrusher-Setup-v1.0.4.exe and verify the folder containing GCMC.exe. Use Browse if needed.
 3. Choose Install mod, Update / Reinstall or Repair. The offline installer includes official UE4SS 4.0.0 and its license. It reuses compatible files. Resolve loader conflicts before proceeding.
 4. Launch from Steam. Open facility upgrades, select Crusher and hold to upgrade as usual. Settings → Crusher Upgrades shows your levels and effects. Progress is saved in the current game slot.
 
@@ -45,3 +45,7 @@ Lv.4 halves extra damage to retained gems. Lv.5 prevents extra damage. Neither r
 Works alongside More Indulgences · Abyssal Tea Collection. Avoid other mods replacing the same upgrade unit or changing crusher damage. Wait for compatibility updates after a game patch. Installation log at %LOCALAPPDATA%\BetterCrusher\install.log.
 
 Core features were checked in isolated game copies. Full mouse interactions, full-capacity batches, accessory stacking and achievements still need more testing.
+
+## Compatibility
+
+Known builds are 1.0.7 (27480323) and 1.0.8 (27716229). Other builds above the minimum show a warning but allow installation. Back up your saves first. If the mod reports incompatible game interfaces, stop using the affected features and check UE4SS.log. Run this installer once to update from earlier versions. Future game patches alone do not require a reinstall.

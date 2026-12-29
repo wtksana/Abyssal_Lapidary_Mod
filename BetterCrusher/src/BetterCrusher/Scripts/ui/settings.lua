@@ -14,6 +14,11 @@ local function display(st,msg,error)
             l[1],b.MaxWeightGrams/1000,l[2],b.MaterialYieldMultiplier*100,l[3],b.MaxPulverizeHardness,extra)
     end
     st.status:SetText(FText(status))
+    st.problem=R.problem
+    if R.problem then
+        msg=tr("接口不兼容，相关功能已暂停。详见 UE4SS.log · ","Incompatible interface. See UE4SS.log · ")..R.problem
+        error=true
+    end
     st.note:SetText(FText(msg or tr("卸载前请备份存档，清空破碎机并收取全部产物。","Back up your saves, empty the crusher and collect all results before uninstalling.")))
     st.note:SetColorAndOpacity({SpecifiedColor=W.color(error and W.red or W.green),ColorUseRule=0})
     for _,a in pairs(st.actions) do
@@ -52,7 +57,7 @@ local function mount(menu,pc,previous)
         slot:SetSize({Value=1,SizeRule=1})
         add(w,fn,visible)
     end
-    W.line(menu,body,title.."    v1.0.2",W.gold,22,12)
+    W.line(menu,body,title.."    v1.0.4",W.gold,22,12)
     st.status=W.line(menu,body,"",W.green,16)
     W.line(menu,body,tr("宝石保护","Gem protection"),W.gold,20,20)
     W.line(menu,body,tr("四级将额外损伤减半，五级不再造成额外损伤。两种模式下都只保护保留的宝石。",
@@ -102,6 +107,7 @@ end
 function S.tick(pc)
     if not R.valid(pc) then return end
     if state and R.valid(state.menu) and R.valid(state.root) and R.valid(state.root:GetParent()) and state.menu:IsInViewport() then
+        if state.problem~=R.problem then display(state) end
         if state.language~=R.language then
             mount(state.menu,pc,state)
             return

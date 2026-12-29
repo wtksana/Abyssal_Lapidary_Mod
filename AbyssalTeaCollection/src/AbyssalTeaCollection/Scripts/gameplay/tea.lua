@@ -1,5 +1,5 @@
 local R,C,teas=...
-local T={}
+local T={disabled={}}
 local prefix="CharacterAndItem/ItemSystem/Items/Indulgence/Indulgence_"
 local teaShop=R.asset("Narrative/InteractiveEntities/ItemMerchant/DAs/茶商/ItemMerchant_Tea")
 local f={
@@ -51,6 +51,19 @@ function T.prime()
         assert(item[mixable] and R.same(item[recordKey],tea.record),tea.label.."混用设置失败")
     end
 end
+function T.checkSupply()
+    T.load()
+    for i=1,#shop.Goods do
+        local row=shop.Goods[i]
+        if R.name(row[f.asset])=="Indulgence_SilverBud" then
+            for _,key in ipairs({"factor","volatility","chance","restock","stock","minCamp","maxCamp","minSum","maxSum"}) do
+                assert(type(row[f[key]])=="number","missing merchant field "..key)
+            end
+            return
+        end
+    end
+    error("missing Silver Bud")
+end
 function T.load()
     T.prime()
     if not R.valid(shop) then shop=R.load(teaShop) end
@@ -78,7 +91,7 @@ local function taken(records,tea,day)
 end
 local watched=false
 local function checkDaily(_,entry,locked)
-    if C.state~="on" or not locked:get() or R.busy() then return end
+    if T.blocked or C.state~="on" or not locked:get() or R.busy() then return end
     for _,tea in ipairs(teas) do
         if R.same(entry:get(),tea.item) then
             -- 原版混用酊剂会改变觉知，觉知满时被禁用。本模组三茶没有该效果。
@@ -103,6 +116,7 @@ end
 function T.active(character,key)
     if C.state~="on" or not R.valid(character) then return false end
     key=key or "insight"
+    if T.blocked or T.disabled[key] then return false end
     for _,tea in ipairs(teas) do
         if tea.key==key then
             if R.same(character.CurrentIndulgence,tea.item) then return true end
@@ -150,7 +164,7 @@ local function locate(tea)
         if R.same(a,item) then return goods[i] end
         if R.name(a)=="Indulgence_SilverBud" then ref=goods[i] end
     end
-    if C.state~="on" then return end
+    if C.state~="on" or T.disabled[tea.key] then return end
     assert(ref,"银芽供货模板缺失")
     assert(item.Tier==ref[f.asset].Tier,"茶饮品质异常")
     assert(blocked~=shop:GetAddress(),"商品写入未完成，已停止重试，请退出并检查日志")
@@ -191,7 +205,7 @@ function T.sync()
     for _,tea in ipairs(teas) do
         local item=tea.item
         local row=locate(tea)
-        local enabled=C.state=="on"
+        local enabled=C.state=="on" and not T.disabled[tea.key]
         if row then setSupply(row,enabled,tea) end
         local map=stockMap(dialogue)
         if map then
@@ -213,6 +227,7 @@ local function count(character,item)
     return result.Num
 end
 function T.clean()
+    assert(not T.blocked,R.tr("兼容性检查未通过，不能清理","Compatibility check required before cleanup"))
     assert(C.state=="pending" and not R.busy(),R.tr("须读档并结束存读档操作","Load a save and wait for saving or loading to finish."))
     T.load()
     local c=assert(R.first("BP_CharacterSubsystem_C"),R.tr("请先读档","Load a save first."))

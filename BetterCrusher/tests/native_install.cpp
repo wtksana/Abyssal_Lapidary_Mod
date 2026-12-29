@@ -39,7 +39,22 @@ int wmain() {
         version("0");
         reject(Op::Install,L"Only Steam Build");
         zh=true; reject(Op::Install,L"仅支持"); zh=false;
-        version(build);
+        version("27480323");
+        check(inspect(root).verified() && inspect(root).buildId==minimumBuild,"Steam 1.0.7");
+        version("27716229");
+        check(inspect(root).verified() && inspect(root).buildId==latestTested,"Steam 1.0.8");
+        for (auto invalid:{"", "27480322", "27716229x", "-1", "9999999999999999999999", "027716229"}) {
+            version(invalid);
+            reject(Op::Install,L"Only Steam Build");
+        }
+        version("27500000");
+        check(inspect(root).supported && !inspect(root).verified(),"intermediate untested build");
+        write(apps/acf,"\"appid\" \"3797791\" \"installdir\" \"Abyssal Lapidary\" \"buildid\" \"30000000\"");
+        reject(Op::Install,L"Only Steam Build");
+        write(apps/acf,"\"appid\" \"3797790\" \"installdir\" \"Other\" \"buildid\" \"30000000\"");
+        reject(Op::Install,L"Only Steam Build");
+        version("30000000");
+        check(inspect(root).supported && !inspect(root).verified(),"future build, warning only");
         string escaped;
         for (char c:utf8(apps.parent_path().wstring())) { if (c=='\\') escaped+='\\'; escaped+=c; }
         write(steam/"steamapps/libraryfolders.vdf","\"path\"\t\""+escaped+"\"");
@@ -73,7 +88,7 @@ int wmain() {
         reject(Op::Remove,L"Invalid manifest");
         write(receiptFile,now);
         auto old=inspect(root).installed;
-        old.version="1.0.0";
+        old.version="1.0.3";
         for (auto p:{"ui/labels.lua","gameplay/protection.lua"}) {
             auto key=mod+"Scripts/"+p;
             old.files.erase(key); fs::remove(root/key);

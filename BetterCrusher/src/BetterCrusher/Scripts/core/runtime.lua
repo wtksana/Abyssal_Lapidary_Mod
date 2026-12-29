@@ -51,7 +51,13 @@ function R.try(key,fn,...)
 end
 function R.busy()
     local save=R.first("BP_SaveSubsystem_C")
-    return not save or save.InSaving or save.InLoading
+    if not save then return true end
+    if type(save.InSaving)~="boolean" or type(save.InLoading)~="boolean" then
+        if not R.problem then R.log("Compatibility / missing save status") end
+        R.problem="Save"
+        return true
+    end
+    return save.InSaving or save.InLoading
 end
 function R.shown(w)
     return R.valid(w) and w:IsVisible() and w:IsInViewport()

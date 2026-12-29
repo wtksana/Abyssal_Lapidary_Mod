@@ -8,6 +8,11 @@ local function display(st,msg,error)
         or {on="Enabled",off="Disabled",pending="Pending uninstall"}
     st.status:SetText(FText(tr("模组状态   ","Mod status   ")..labels[C.state].."      ·      "
         ..tr("固定预估评分 ","Fixed estimate score ")..C.score))
+    st.problem=R.problem
+    if R.problem then
+        msg=tr("接口不兼容，相关功能已暂停。详见 UE4SS.log · ","Incompatible interface. See UE4SS.log · ")..R.problem
+        error=true
+    end
     st.note:SetText(FText(msg or tr("只影响售价和能力预估，不改变实际刻面得分。所有存档共用。",
         "Applies to estimates in all saves. Your actual score is unaffected.")))
     st.note:SetColorAndOpacity({SpecifiedColor=W.color(error and W.red or W.green),ColorUseRule=0})
@@ -47,7 +52,7 @@ local function mount(menu,pc,previous)
         slot:SetSize({Value=1,SizeRule=1})
         add(w,fn,visible)
     end
-    W.line(menu,body,title.."    v1.3.0",W.gold,22,12)
+    W.line(menu,body,title.."    v1.3.4",W.gold,22,12)
     st.status=W.line(menu,body,"",W.green,16)
     W.line(menu,body,tr("茗百道·杨枝甘露 · 刻面预测","Mingbaidao · Mango Pomelo Sago · Facet preview"),W.gold,20,20)
     local line=row()
@@ -143,6 +148,7 @@ end
 function S.tick(pc)
     if not R.valid(pc) then return end
     if state and R.valid(state.menu) and R.valid(state.root) and R.valid(state.root:GetParent()) and state.menu:IsInViewport() then
+        if state.problem~=R.problem then display(state) end
         if state.language~=R.language then
             mount(state.menu,pc,state)
             return

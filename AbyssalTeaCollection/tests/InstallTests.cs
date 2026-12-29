@@ -33,7 +33,9 @@ try
     Check(Deploy.ModName.StartsWith("More Indulgences"),"英文安装器名称");
     Deploy.Chinese=true;
     Reject(()=>Deploy.Apply(root,Operation.Install),"仅支持");
-    Version("27480323");
+    Check(!Deploy.Supported("27480322") && !Deploy.Supported("30000000x")
+        && Deploy.Supported("27480323") && Deploy.Supported("27716229"),"最低版本与清单检查");
+    Version("30000000");
     var legacy=Path.Combine(bin,"ue4ss/Mods/AbyssalInsight/Scripts/main.lua");
     Write(legacy,"test");
     Reject(()=>Deploy.Apply(root,Operation.Install),"旧版深渊明眸茶");

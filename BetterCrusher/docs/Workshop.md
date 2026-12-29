@@ -1,12 +1,12 @@
 # 破碎机拓展升级 | Crusher Upgrades
 
-[Steam 创意工坊 3864343724](https://steamcommunity.com/sharedfiles/filedetails/?id=3864343724) · Gameplay · v1.0.2
+[Steam 创意工坊 3864343724](https://steamcommunity.com/sharedfiles/filedetails/?id=3864343724) · Gameplay · v1.0.4
 
 ## 破碎机拓展升级
 
 原版破碎机满级后，还可以继续升级六次。一次装入最多 120 kg 矿石，材料获取量最高 150%，还可以让保留下来的宝石免受额外损伤。
 
-**订阅后需要手动安装。** 支持 Windows 10 / 11 x64、Steam 1.0.7（Build 27480323），提供简体中文和英文。内含 UE4SS 4.0.0，可与「更多嗜好品·地渊茗百道」共用，无需其他 Mod。
+**订阅后需要手动安装。** 支持 Windows 10 / 11 x64、Steam 1.0.7+（Build 27480323+），提供简体中文和英文。内含 UE4SS 4.0.0，可与「更多嗜好品·地渊茗百道」共用，无需其他 Mod。
 
 ### 六次升级
 
@@ -22,7 +22,7 @@
 
 1. 等待下载完成。退出游戏并备份 %LOCALAPPDATA%\GCMC\Saved\SaveGames。
 2. 在 Steam 库中右键《地渊珠宝匠》，选择「管理 → 浏览本地文件」。向上两级回到 steamapps，进入 workshop\content\3797790\3864343724。
-3. 完整解压「破碎机拓展升级-v1.0.2-玩家版.zip」，运行 BetterCrusher-Setup-v1.0.2.exe，核对游戏目录后安装。安装器未签名，请确认文件来源。工坊更新后请重新运行新版安装器。
+3. 完整解压「破碎机拓展升级-v1.0.4-玩家版.zip」，运行 BetterCrusher-Setup-v1.0.4.exe，核对游戏目录后安装。安装器未签名，请确认文件来源。工坊更新后请重新运行新版安装器。
 4. 启动游戏，在「设置 → 破碎机拓展升级」检查等级和效果。旧版玩家可以直接更新，无需先卸载。
 
 ### 卸载前请逐档回退
@@ -33,7 +33,7 @@
 
 Six upgrades extend the original Crusher. Load up to 120 kg, raise material yield to 150% and protect the gems you keep.
 
-**Manual installation is required after subscribing.** Windows 10 / 11 x64, Steam 1.0.7 (Build 27480323). English and Simplified Chinese. Includes UE4SS 4.0.0 and works alongside Abyssal Tea Collection. No other mods required.
+**Manual installation is required after subscribing.** Windows 10 / 11 x64, Steam 1.0.7+ (Build 27480323+). English and Simplified Chinese. Includes UE4SS 4.0.0 and works alongside Abyssal Tea Collection. No other mods required.
 
 ### Upgrade paths
 
@@ -49,7 +49,7 @@ Hold to upgrade in the original facility menu. Each step takes 120 minutes. The 
 
 1. Wait for the download, quit the game and back up %LOCALAPPDATA%\GCMC\Saved\SaveGames.
 2. In your Steam library, right-click the game and select Manage → Browse local files. Go up two folders to steamapps, then open workshop\content\3797790\3864343724.
-3. Extract the ZIP and run BetterCrusher-Setup-v1.0.2.exe. Verify the game folder and install. The installer is unsigned. Check the source before running it. Run the latest installer again after Workshop updates.
+3. Extract the ZIP and run BetterCrusher-Setup-v1.0.4.exe. Verify the game folder and install. The installer is unsigned. Check the source before running it. Run the latest installer again after Workshop updates.
 4. Open Settings → Crusher Upgrades to check your levels. Existing users can update in place.
 
 ### Before uninstalling
@@ -64,3 +64,7 @@ Back up each save, empty the crusher and collect all results. Under Settings →
 - [中文设置](workshop/03-settings-zh.jpg)
 - [English upgrades](workshop/04-upgrades-en.jpg)
 - [English settings](workshop/05-settings-en.jpg)
+
+## 版本兼容
+
+最低要求为 Steam Build 27480323（1.0.7），最近验证至 27716229（1.0.8）。其他达到最低要求的 Build 可以继续安装，请先备份存档。遇到接口不兼容提示时，请停用相关功能并查看 UE4SS.log。旧版用户需运行本次安装器更新。此后游戏更新时，若功能正常，无需重装。

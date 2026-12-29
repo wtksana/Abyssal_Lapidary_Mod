@@ -74,7 +74,7 @@ function char:ModifyItemWithNum(id,num,refresh,res)
     if id==purity then assert(num==-2);self.pure=self.pure+num;return end
     assert(id==item and num==-3 and refresh);self.num=self.num+num;res.Success=true
 end
-local save=obj("save")
+local save=obj("save",{InLoading=false,InSaving=false})
 local cfg=obj("cfg",{ScoreToRank=map({[75]="D",[85]="C",[93]="B",[98]="A",[105]="S",[115]="SS",[130]="SSS"}),DefaultVoxelDensity=1})
 local registry={BP_TimeSubsystem_C=clock,BP_SaveSubsystem_C=save,BP_CharacterSubsystem_C=char,BP_DialogueSubsystem_C=dialog,BP_ConfigSubsystem_C=cfg}
 function FindFirstOf(k) return registry[k] end
@@ -91,6 +91,7 @@ function StaticFindObject(k)
     if k:match("ItemMerchant_Tea") then return shop end
     if k:match("DT_MineralMaterial") then return tableData end
     if k:match("Curve_Score") then return curve end
+    if k=="/Game/AGCMC/WorkPawns/BP_FacetingTable.BP_FacetingTable_C" then return obj("facetClass") end
 end
 local tea=load("gameplay/tea",R,C,load("core/drinks"))
 item.DefaultPrice=3000
@@ -576,7 +577,20 @@ check(true,"九档评分、边界和单次倍率（模拟曲线）")
 check(F.project(100,5,80,1,2,100.4)==201 and F.project(100,5,80,1,2,101)==200,"未取整价格回验及降级")
 function ore:IsValidFacetTarget()return self.ready end
 function ore:GetNetWeight(out)out.Value=100 end
-local tableActor=obj("table",{State=3,EstimateWarmItems={},EstimateWarmNext=0})
+local tableActor=obj("table",{State=3,EstimateWarmItems={},EstimateWarmNext=0,FacetEstimatePending=false})
+local level=obj("Level")
+function ore:GetOuter()return level end
+local preview,blueprint,starts=nil,{},0
+function StaticConstructObject(cls,outer,name,flags)
+    assert(R.name(cls)=="facetClass" and outer==level and name==0 and flags==0x40)
+    assert(not R.valid(preview),"上次预览未销毁")
+    preview=setmetatable(obj("private"),{__index=blueprint})
+    return preview
+end
+function blueprint:K2_DestroyActor()
+    assert(self==preview and not self.EstimateStone)
+    self.deleted=true
+end
 registry.BP_FacetingTable_C=tableActor
 local key="Data_17_B034672D4F65A1A6CEF7DFB95097F2B0"
 local methods={}
@@ -585,62 +599,72 @@ for i=1,2 do
     methods[i]={[key]=obj(name,{class="BPPDA_Item_FacetMethod_C",Name={ToString=function() return name end},price=i*110})}
 end
 char.Items=map({[9]={ItemDatas_3_28F8F1D544E3D5116DBFFAA42FE6A953=array(methods)}})
-function tableActor:StartFacetEstimateQueue()
-    self.starts=(self.starts or 0)+1
+function blueprint:StartFacetEstimateQueue()
+    starts=starts+1
     self.EstimateWarmNext=0
     self.EstimateOre=self["Voxel World Ctl"]
-    self.EstimateStone=obj("preview")
+    self.EstimateStone=obj("preview",{SetOwner=function(stone,t) stone.owner=t end})
     self.EstimateWarmItems=methods
 end
-function tableActor:AdvanceFacetEstimateQueue()self.EstimateWarmNext=self.EstimateWarmNext+1 end
-function tableActor:ComputeFacetSortEstimate(m,out)
+function blueprint:AdvanceFacetEstimateQueue()self.EstimateWarmNext=self.EstimateWarmNext+1 end
+function blueprint:ComputeFacetSortEstimate(m,out)
     self.scans=(self.scans or 0)+1
-    assert(self["Voxel World Ctl"]==ore)
+    assert(self["Voxel World Ctl"]==ore and self.EstimateStone.owner==self)
     if self.fail then error("模拟预览失败") end
     out.Valid=true;out.Price=m.price;out.Power=1
 end
-function tableActor:GetEstimateWeight(m)return m.weight or 75 end
-function tableActor:GetVoxelWorldGemSellPriceAndPower(preview,m,stone,out)
+function blueprint:GetEstimateWeight(m)return m.weight or 75 end
+function blueprint:GetVoxelWorldGemSellPriceAndPower(preview,m,stone,out)
     assert(preview and stone==self.EstimateStone)
     self.quotes=(self.quotes or 0)+1
     out.FinalPrice=m.raw or m.price/1.1
 end
-function tableActor:ResetFacetEstimates()self.EstimateStone=nil;self.EstimateOre=nil;self.EstimateWarmItems={} end
+function blueprint:ResetFacetEstimates()self.EstimateStone=nil;self.EstimateOre=nil;self.EstimateWarmItems={} end
 local signature=F.signature(char)
 local function complete(engine)
     local count=0
     while engine.pending() do
-        local id,best,message,wait=engine.tick()
+        local id,best,message=engine.tick()
         count=count+1
-        if id then return id,best,message,wait,count end
+        if id then return id,best,message,count end
         assert(count<1000)
     end
 end
 assert(not F.begin(ore,"bad",signature));F.tick()
-check(not tableActor.EstimateStone,"不满足条件不模拟")
+check(not preview,"不满足条件不模拟")
 ore.ready=true
 check(F.begin(ore,"none","")=="暂无已解锁的标准切法" and not F.pending(),"无已解锁切法")
 tableActor.FacetStone=obj("actual")
 F.begin(ore,"busy",signature)
-complete(F)
-check(not F.pending() and not tableActor.EstimateStone and R.valid(tableActor.FacetStone),"加工时不占用刻面台")
+local _,busyBest=complete(F)
+check(busyBest.method=="method2" and not R.valid(preview) and not tableActor.EstimateStone
+    and R.name(tableActor.FacetStone)=="actual","退出后 State=3 且加工石仍有效，照常推荐")
 tableActor.FacetStone=nil
 F.begin(ore,"partial","method1")
 local _,partial=complete(F)
 check(partial.method=="method1","跳过未解锁切法")
 F.begin(ore,"score",signature);F.tick();C.score=105;F.tick()
-check(not F.pending() and not tableActor.EstimateStone,"改变预估评分时取消在途任务")
+check(not F.pending() and not R.valid(preview),"改变预估评分时取消在途任务")
 C.score=205
 assert(F.begin(ore,"ok",signature))
 local id,best=complete(F)
-check(id=="ok" and best.method=="method2" and best.retention==0.75 and not tableActor.EstimateStone,"逐帧优选与清理")
-assert(F.begin(ore,"fail",signature));F.tick();tableActor.fail=true
-check(not pcall(F.tick) and tableActor["Voxel World Ctl"]==nil,"异常时还原刻面对象")
+check(id=="ok" and best.method=="method2" and best.retention==0.75 and not R.valid(preview),"逐帧优选与清理")
+assert(F.begin(ore,"fail",signature));F.tick();preview.fail=true
+assert(not pcall(F.tick))
 F.cancel()
+check(not R.valid(preview) and not preview.EstimateStone,"异常时销毁独立预览")
 assert(F.begin(ore,"cancel",signature));F.tick()
 tableActor.EstimateStone=obj("real")
 F.cancel()
-check(tableActor.EstimateStone:GetAddress()=="real","不清理其他正在使用的刻面预览")
+check(not R.valid(preview) and tableActor.EstimateStone:GetAddress()=="real","取消只清理自己的预览")
+do
+    local construct=StaticConstructObject
+    StaticConstructObject=function()return nil end
+    F.begin(ore,"failed-start",signature)
+    local _,best,message=complete(F)
+    check(not best and message=="暂时无法生成刻面预览" and R.name(tableActor.EstimateStone)=="real","独立预览创建失败不借用实体台")
+    StaticConstructObject=construct
+end
 local target=load("gameplay/target",R)
 local function visible(name,params)
     local w=obj(name,params)
@@ -671,37 +695,32 @@ scene("BP_FacetingTable_C",{State=2,WBP_Facet_SelectMethod=visible("free",{FreeF
 scene("BP_FacetingTable_C",{State=1,WBP_Facet_SelectMethod=visible("methods"),EstimateOre=ore},nil)
 scene("BP_FacetingTable_C",{State=3,WBP_Faceting=visible("cutting")},nil)
 check(true,"切换场景，选法及加工时即使旧卡片可见也不显示感知")
-tableActor.State=2
-tableActor.fail=false
-tableActor.FacetStone=obj("working")
-tableActor.EstimateStone=obj("separate")
-tableActor.EstimateOre=ore
-tableActor["Voxel World Ctl"]=ore
-tableActor.WBP_Facet_SelectMethod=visible("methods")
-tableActor.EstimateWarmNext=2
-assert(F.begin(ore,"selected",signature))
-local _,_,_,waiting=complete(F)
-check(waiting and not F.available() and tableActor.EstimateStone:GetAddress()=="separate" and tableActor.FacetStone:GetAddress()=="working","原版选法时保持加工对象与预览不变")
-local previous=obj("previous")
-tableActor.FacetStone=nil
-tableActor.WBP_Facet_SelectMethod=nil
-tableActor["Voxel World Ctl"]=previous
-check(not F.available(),"保留其他预览对象")
-tableActor:ResetFacetEstimates()
-tableActor.State=1
-tableActor.EstimateWarmNext=53
-check(F.available(),"退出选法后旧原石引用不再阻止估价")
-assert(F.begin(ore,"after-exit",signature))
-F.tick();assert(tableActor["Voxel World Ctl"]==previous)
-local _,resumed=complete(F)
-check(resumed.method=="method2" and tableActor["Voxel World Ctl"]==previous and tableActor.EstimateWarmNext==53 and not tableActor.EstimateStone,"取消刻面后换原石恢复推荐并保留旧引用和游标")
-tableActor.FacetEstimatePending=true
-assert(F.begin(ore,"transition",signature))
-F.tick()
-assert(not tableActor.EstimateStone)
-tableActor.FacetEstimatePending=false
-F.tick();F.cancel()
-check(F.available() and tableActor["Voxel World Ctl"]==previous,"切换中等候，原版释放后恢复")
+do
+    local previous=obj("previous")
+    tableActor.State=2
+    tableActor.FacetStone=obj("working")
+    tableActor.EstimateStone=obj("separate")
+    tableActor.EstimateOre=previous
+    tableActor["Voxel World Ctl"]=previous
+    tableActor.WBP_Facet_SelectMethod=visible("methods")
+    tableActor.EstimateWarmNext=2
+    tableActor.FacetEstimatePending=true
+    local function unchanged()
+        return R.name(tableActor.FacetStone)=="working" and R.name(tableActor.EstimateStone)=="separate"
+            and tableActor.EstimateOre==previous and tableActor["Voxel World Ctl"]==previous
+            and tableActor.EstimateWarmNext==2 and tableActor.FacetEstimatePending
+    end
+    assert(F.begin(ore,"selected",signature))
+    F.tick()
+    assert(unchanged() and preview["Voxel World Ctl"]==ore)
+    local _,best=complete(F)
+    check(unchanged() and best.method=="method2","实体台选法、预览和排队期间独立估价，不改变原队列")
+    registry.BP_FacetingTable_C=nil
+    F.begin(ore,"no-table",signature)
+    local _,independent=complete(F)
+    check(independent.method=="method2","无需查找关卡中的实体刻面台")
+    registry.BP_FacetingTable_C=tableActor
+end
 do
     -- 53 种切法中首尾同价，最后一项更重。用逐项报价作基准。
     for i=3,53 do
@@ -721,12 +740,11 @@ do
                 expected={method=m:GetFullName(),price=value,power=power,weight=m.weight or 75}
             end
         end
-        tableActor.scans,tableActor.quotes=0,0
         assert(F.begin(ore,"batch",all))
-        local _,winner,_,_,ticks=complete(F)
+        local _,winner,_,ticks=complete(F)
         assert(winner.method==expected.method and winner.price==expected.price and winner.power==expected.power and winner.weight==expected.weight)
-        assert(tableActor.scans==53 and tableActor.quotes==2 and ticks>=15 and ticks<=54)
-        if score==205 then print("53 methods: ticks="..ticks.." scans="..tableActor.scans.." quotes="..tableActor.quotes) end
+        assert(preview.scans==53 and preview.quotes==2 and ticks>=15 and ticks<=54)
+        if score==205 then print("53 methods: ticks="..ticks.." scans="..preview.scans.." quotes="..preview.quotes) end
     end
     check(true,"九档分数分批推荐与全量报价一致，同价选更重的切法")
     local savedClock=os.clock
@@ -734,9 +752,8 @@ do
     os.clock=function()elapsed=elapsed+0.003;return elapsed end
     local slow=load("estimation/facets",R,C)
     os.clock=savedClock
-    tableActor.scans=0
     slow.begin(ore,"slow",all);slow.tick();slow.tick()
-    check(tableActor.scans==1 and slow.pending(),"耗时超过预算时主动让出本轮")
+    check(preview.scans==1 and slow.pending(),"耗时超过预算时主动让出本轮")
     slow.cancel()
     for i=53,3,-1 do methods[i]=nil end
     methods[1][key].price=110
@@ -748,6 +765,9 @@ function LoopInGameThreadWithDelay(n,f)hooks[n]=f end
 local nativeLoad=loadfile
 local view={}
 function loadfile(file,...)
+    if file:match("core/compat.lua$") then
+        return function() return {check=function()return true end} end
+    end
     if file:match("ui/insight.lua$") then
         return function()return {
             close=function()view={} end,clear=function()return false end,
@@ -769,15 +789,10 @@ output.TotalVoxelNum=47
 output.TotalAnomalyVariantVoxelNum=2
 output.ImpurityRate=0
 output.CorruptedRatio=0
-tableActor.FacetEstimatePending=true
 hooks[600]();hooks[120]()
-for i=1,100 do hooks[16]() end
-hooks[120]()
-assert(view.msg=="等待刻面台空闲…" and not tableActor.EstimateStone)
-tableActor.FacetEstimatePending=false
-hooks[120]()
 for i=1,4 do hooks[16]() end
-check(view.best and view.best.method=="method2","同一张详情卡在刻面台释放后自动重试")
+check(view.best and view.best.method=="method2" and not view.msg and tableActor.FacetEstimatePending,
+    "详情卡直接显示推荐，不等待实体刻面台释放")
 pc.Pawn=obj("BP_FacetingTable_C")
 hooks[120]()
 check(not view.best and not view.msg,"进入刻面台即关闭推荐")
@@ -788,14 +803,14 @@ local function reopen()
     hooks[120]()
 end
 local function recomputed()
-    local starts=tableActor.starts
+    local before=starts
     assert(not view.best)
     for i=1,5 do hooks[16]() end
-    return view.best and tableActor.starts==starts+1
+    return view.best and starts==before+1
 end
-local starts=tableActor.starts
+local before=starts
 reopen()
-check(view.best and tableActor.starts==starts,"同一原石换卡片命中缓存，无需重建刻面队列")
+check(view.best and starts==before,"同一原石换卡片命中缓存，无需重建刻面队列")
 pc.Pawn=obj("BP_FacetingTable_C")
 hooks[120]()
 hooks.RecalculateOreInfoAndGroups(wrap(ore))

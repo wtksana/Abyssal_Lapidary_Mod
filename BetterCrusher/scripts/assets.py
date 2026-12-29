@@ -1,7 +1,7 @@
-"""Build one independent crusher unit against the exact Steam 27480323 template."""
+"""Build one independent crusher unit against the verified template hashes."""
 from pathlib import Path
 from struct import pack, unpack_from, pack_into
-import hashlib, re, subprocess, sys, tempfile, shutil
+import hashlib, subprocess, sys, tempfile, shutil
 
 root = Path(__file__).resolve().parents[1]
 work = root/'.work'
@@ -75,9 +75,6 @@ def extend(z):
     return output
 
 def build(game):
-    manifest=game.parent.parent/'appmanifest_3797790.acf'
-    if not re.search(r'"buildid"\s+"27480323"',manifest.read_text('utf8'),re.I):
-        raise RuntimeError('Expected Steam build 27480323')
     def run(*args):
         subprocess.run([tool,*args],check=True)
     paks=game/'GCMC/Content/Paks'

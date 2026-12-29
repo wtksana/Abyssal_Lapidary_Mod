@@ -2,7 +2,7 @@ param([switch]$Native)
 $ErrorActionPreference='Stop'
 Set-Location "$PSScriptRoot\.."
 $project=([xml](Get-Content installer/AbyssalTeaCollection.csproj -Raw)).Project.PropertyGroup
-$version=if ($Native){'1.3.1'}else{$project.Version}
+$version=if ($Native){'1.3.4'}else{$project.Version}
 $out=if ($Native){"$PWD/dist/v$version"}else{"$PWD/dist"}
 $source="$out/AbyssalTeaCollection-Source-v$version.zip"
 $exe="$out/AbyssalTeaCollection-Setup-v$version.exe"
@@ -19,8 +19,8 @@ if (!$english.Contains("v$($project.Version)") -or !$english.Contains($originalE
 if ($Native) {
     $info=(Get-Item -LiteralPath $exe).VersionInfo
     if ($info.FileVersion -ne $version -or $info.ProductVersion -ne $project.Version) {throw '安装器或模组版本不一致'}
-    $guide=$guide.Replace($originalExe,[IO.Path]::GetFileName($exe)).Replace('- Windows x64',"- Windows 10 / 11 x64`n`n原生安装器 v$version 包含模组 v$($project.Version)。已安装同版模组的玩家无需重装。")
-    $english=$english.Replace($originalExe,[IO.Path]::GetFileName($exe)).Replace('Windows x64 and','Windows 10 / 11 x64 and').Replace('The offline installer includes .NET and UE4SS',"Native setup v$version ships mod v$($project.Version). No reinstall is needed if you already have this mod version. The offline installer includes UE4SS")
+    $guide=$guide.Replace($originalExe,[IO.Path]::GetFileName($exe)).Replace('- Windows x64',"- Windows 10 / 11 x64`n`n原生安装器 v$version 包含模组 v$($project.Version)。请运行此版本更新已有安装。")
+    $english=$english.Replace($originalExe,[IO.Path]::GetFileName($exe)).Replace('Windows x64 and','Windows 10 / 11 x64 and').Replace('The offline installer includes .NET and UE4SS',"Native setup v$version ships mod v$($project.Version). Run this setup to update an existing installation. The offline installer includes UE4SS")
     if ($english.Contains('includes .NET')) {throw '请检查英文安装说明'}
 }
 $files=@(Get-Item README.md,.gitignore,assets/tea.ico,assets/tea.png,assets/purification.png,assets/polish.png,src/AbyssalTeaCollection/enabled.txt)

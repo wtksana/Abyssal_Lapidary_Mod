@@ -1,4 +1,4 @@
-# More Indulgences · Abyssal Tea Collection v1.3.0
+# More Indulgences · Abyssal Tea Collection v1.3.4
 
 Buy three new drinks from the Tea Merchant in Abyssal Lapidary. Enjoy them at the Tea Table in any order. Each costs $5,000 before trade modifiers and restocks to three servings.
 
@@ -6,7 +6,7 @@ Each drink works until the end of the day. Enjoy any combination once per drink 
 
 ## Requirements and language
 
-Windows x64 and the Steam release of Abyssal Lapidary 1.0.7, Build 27480323. The offline installer includes .NET and UE4SS 4.0.0 and reuses a compatible loader. No other mod or Workshop manager is required.
+Windows x64 and the Steam release of Abyssal Lapidary 1.0.7 or later (minimum Build 27480323). The offline installer includes .NET and UE4SS 4.0.0 and reuses a compatible loader. No other mod or Workshop manager is required.
 
 Choose English in the top right of the installer. In the game, the mod uses Simplified Chinese for Chinese language settings and English otherwise. Mineral names, cut names and native gem effects follow the game's own translations.
 
@@ -24,9 +24,9 @@ Subscribing downloads the files. You still need to install the mod.
 1. Close the game. Press Win + R, enter %LOCALAPPDATA%\GCMC and copy the entire Saved folder to a safe location.
 2. Extract the ZIP. The installer is unsigned. Use a trusted source. To check for file corruption, open PowerShell in the extracted folder and compare the output with SHA256SUMS.txt.
 
-   Get-FileHash .\AbyssalTeaCollection-Setup-v1.3.0.exe -Algorithm SHA256
+   Get-FileHash .\AbyssalTeaCollection-Setup-v1.3.4.exe -Algorithm SHA256
 
-3. Run AbyssalTeaCollection-Setup-v1.3.0.exe. Check the Steam folder or use Browse to choose the Abyssal Lapidary folder containing GCMC.exe.
+3. Run AbyssalTeaCollection-Setup-v1.3.4.exe. Check the Steam folder or use Browse to choose the Abyssal Lapidary folder containing GCMC.exe.
 4. Select Install mod or Update / Reinstall. Versions 1.0.0 through 1.2.1 of AbyssalTeaCollection can be updated directly. The legacy single-drink mod AbyssalInsight requires separate save cleanup and removal with its original installer.
 5. Start the game through Steam. Open Settings → More Indulgences from the main menu or the Esc menu and check that the mod is enabled. Reopen the shop if necessary. If the settings page is missing, close the game and select Repair in the installer.
 
@@ -34,7 +34,7 @@ Subscribing downloads the files. You still need to install the mod.
 
 Inspect ore for hidden crystals, quality, weight and estimated value. For stones that can be faceted, compare unlocked standard cuts. The recommendation favors the highest estimated price, then greater retained weight. The number in parentheses is the change from the current rough stone quote. Actual trade prices may vary.
 
-Under More Indulgences, enter a whole number from 0 to 205 in Fixed estimate score and click Save settings. The default is 205. This affects estimates across all saves without changing your actual score. During faceting, use the game's own preview.
+Under More Indulgences, enter a whole number from 0 to 205 in Fixed estimate score and click Save settings. The default is 205. This affects estimates across all saves without changing your actual score. After leaving the faceting table, you can check other stones even if a gem is still on the table. During faceting, use the game's own preview.
 
 ## Mingbaidao · Boya Juexian
 
@@ -56,3 +56,7 @@ Disable mod pauses the effects and supply while keeping purchased drinks. Select
 4. Close the game and run the installer. Select Uninstall. Leave Keep item assets checked if any older saves or autosaves still reference these items. Remove assets only after all affected saves have been cleaned. Shared UE4SS files and local settings stay installed.
 
 This is an unofficial fan project, unaffiliated with the game developer or beverage brands. The effects described here exist only in the game.
+
+## Compatibility
+
+Known builds are 1.0.7 (27480323) and 1.0.8 (27716229). Other builds above the minimum show a warning but allow installation. Back up your saves first. If the mod reports incompatible game interfaces, stop using the affected features and check UE4SS.log. Run this installer once to update from earlier versions. Future game patches alone do not require a reinstall.

@@ -5,6 +5,7 @@
 #include <shlobj.h>
 #include <bcrypt.h>
 #include <algorithm>
+#include <charconv>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -42,14 +43,22 @@ wstring message() {
     }
     catch (...) { return tr(L"安装器出现错误。",L"Setup failed."); }
 }
-constexpr auto modVersion = "1.3.0";
+constexpr auto modVersion = "1.3.4";
 const string bin = "GCMC/Binaries/Win64/", loader = bin+"ue4ss/";
 const string mod = loader+"Mods/AbyssalTeaCollection/", pack = "GCMC/Content/Paks/AbyssalTeaCollection_P.";
 const string receipt = bin+"AbyssalTeaCollection.install.json";
 const string proxy = bin+"dwmapi.dll", dll = loader+"UE4SS.dll", settings = loader+"UE4SS-settings.ini";
 const string legacy = loader+"Mods/AbyssalInsight/Scripts/main.lua";
 const string acf = "appmanifest_3797790.acf";
-constexpr auto build = "27480323";
+constexpr unsigned minimumBuild = 27480323;
+constexpr unsigned latestTested = 27716229;
+unsigned parseBuild(string_view text) {
+    if (text.empty() || text.front()=='0') return 0;
+    unsigned number=0;
+    auto end=text.data()+text.size();
+    auto result=std::from_chars(text.data(),end,number);
+    return result.ec==std::errc{} && result.ptr==end ? number : 0;
+}
 struct Entry { const char* name; size_t size; const char* hash; };
 #include "payload.hpp"
 bool own(string_view key) { return key.starts_with(mod) || key.starts_with(pack); }
@@ -220,6 +229,8 @@ Path locate() {
 struct State {
     Path root;
     Manifest installed;
+    unsigned buildId{};
+    bool verified() const { return supported && (buildId==minimumBuild || buildId==latestTested); }
     bool supported{},shared{},old{};
     bool has(const string& key) const { return fs::is_regular_file(checked(root,key)); }
     bool checkLoader() const {
@@ -244,7 +255,8 @@ State inspect(Path root) {
     auto file=root.parent_path().parent_path()/acf;
     if (fs::is_regular_file(file)) {
         auto text=read(file);
-        s.supported=value(text,"appid")=="3797790" && value(text,"buildid")==build &&
+        s.buildId=parseBuild(value(text,"buildid"));
+        s.supported=value(text,"appid")=="3797790" && s.buildId>=minimumBuild &&
             !_wcsicmp(root.filename().c_str(),wide(value(text,"installdir")).c_str());
     }
     if (s.has(receipt)) s.installed=Reader{read(root/receipt,128*1024)}.parse();
@@ -341,7 +353,7 @@ void apply(const Path& dir,Op op
     bool remove=op==Op::Keep || op==Op::Remove;
     if (op!=Op::Install && s.installed.files.empty()) fail(tr(L"未找到安装清单。",L"No installation manifest."));
     if (!remove) {
-        if (!s.supported) fail(tr(L"仅支持 Steam Build 27480323。",L"Only Steam Build 27480323 is supported."));
+        if (!s.supported) fail(tr(L"仅支持 Steam Build 27480323 及以上，请核对游戏目录和 Steam 清单。",L"Only Steam Build 27480323 or later is supported. Check the Steam manifest and folder."));
         if (s.old) fail(tr(L"请先清理存档并卸载旧版深渊明眸茶。",L"Clean your saves and uninstall AbyssalInsight first."));
         s.checkLoader();
     }

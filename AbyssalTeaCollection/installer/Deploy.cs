@@ -22,10 +22,12 @@ static class Deploy
     const string Proxy = Bin+"dwmapi.dll";
     const string Dll = Loader+"UE4SS.dll";
     const string Build = "27480323";
+    public static bool Supported(string id) => id.Length is >=8 and <=10 && id[0]!='0' &&
+        id.All(char.IsAsciiDigit) && uint.TryParse(id,out var n) && n>=27480323;
     public static bool Chinese { get; set; } = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="zh";
     public static string Tr(string zh,string en) => Chinese ? zh : en;
     public static string ModName => Tr("更多嗜好品·地渊茗百道","More Indulgences · Abyssal Tea Collection");
-    public const string Version = "1.3.0";
+    public const string Version = "1.3.4";
     static readonly string Store = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AbyssalTeaCollection");
     public static string Log => Path.Combine(Store,"install.log");
     static readonly Dictionary<string,byte[]> Payload = ReadZip();
@@ -140,7 +142,7 @@ static class Deploy
             bool complete=false;
             if(!remove)
             {
-                if(state.GameBuild!=Build) throw new IOException(Tr("仅支持 Steam Build ","Only Steam Build ")+Build+Tr("，请核对 Steam 库与游戏版本。"," is supported. Check the library and game version."));
+                if(!Supported(state.GameBuild)) throw new IOException(Tr("仅支持 Steam Build ","Only Steam Build ")+Build+Tr(" 及以上，请核对 Steam 库与游戏版本。"," or later is supported. Check the library and game version."));
                 if(HasLegacy(root))
                     throw new IOException(Tr($"检测到旧版深渊明眸茶。请先备份、清理旧档，并用旧版安装器卸载后再安装「{ModName}」。","Legacy AbyssalInsight detected. Back up and clean old saves, then uninstall it using its original installer."));
                 complete=CheckLoader(state);

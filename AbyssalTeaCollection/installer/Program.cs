@@ -148,12 +148,12 @@ sealed class Setup:Form
                 status=Tr("请备份并清理旧档，用旧版安装器卸载深渊明眸茶","Back up and clean old saves, then uninstall AbyssalInsight.");
                 compatible=false;
             }
-            var build=s.GameBuild=="27480323"?"1.0.7  ·  Build 27480323":Tr("不支持或未找到对应 Steam 清单","Unsupported build or missing Steam manifest");
+            var build=s.GameBuild=="27480323"?"1.0.7  ·  Build 27480323":s.GameBuild=="27716229"?"1.0.8  ·  Build 27716229":Deploy.Supported(s.GameBuild)?"Build "+s.GameBuild+Tr(" · 未验证，请备份存档"," · Untested, back up saves"):Tr("不支持或未找到对应 Steam 清单","Unsupported build or missing Steam manifest");
             info.Text=Tr("游戏版本      ","Game          ")+build+"\nUE4SS          "+loader+"\n"+
                 Tr("模组状态      ","Mod            ")+status+"\n"+
                 Tr("操作前请退出游戏，首次使用请备份存档。","Close the game and back up your saves before continuing.");
             install.Text=installed?Tr("更新 / 重新安装","Update / Reinstall"):Tr("安装模组","Install mod");
-            install.Enabled=compatible && s.GameBuild=="27480323";
+            install.Enabled=compatible && Deploy.Supported(s.GameBuild);
             repair.Enabled=installed&&install.Enabled;
             remove.Enabled=keep.Enabled=installed;
         }

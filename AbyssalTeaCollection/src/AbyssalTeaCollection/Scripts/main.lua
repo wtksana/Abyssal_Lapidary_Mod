@@ -1,7 +1,8 @@
--- AbyssalTeaCollection 1.3.0
+-- AbyssalTeaCollection 1.3.4
 local dir=assert(debug.getinfo(1,"S").source:match("^@(.+[/\\])"))
 local function module(name,...) return assert(loadfile(dir..name..".lua"))(...) end
 local R=module("core/runtime")
+local K=module("core/compat",R)
 local C=module("management/config",dir.."../tea.local.ini",R)
 local T=module("gameplay/tea",R,C,module("core/drinks"))
 local target=module("gameplay/target",R)
@@ -13,6 +14,7 @@ local polish=module("gameplay/polish",R,T)
 local marks=module("ui/polish",R,W,polish)
 local S=module("ui/settings",R,W,C,T)
 local V=module("ui/insight",R,W,T)
+T.blocked=true
 local current,pc,signature,lastCharacter,dirty,lastActive,primed
 -- 只缓存已完成的数值和文本，不持有游戏对象或界面控件。
 local recent={}
@@ -49,6 +51,7 @@ local function clearSession()
     R.try("polish close",marks.close)
     M.reset()
     T.reset()
+    T.blocked=true
 end
 local function reset()
     clearSession()
@@ -108,7 +111,7 @@ local function update()
     local key=table.concat({char:GetAddress(),address,output:GetAddress(),output.TotalVoxelNum,
         output.TotalAnomalyVariantVoxelNum,output.ImpurityRate,output.CorruptedRatio,
         tostring(eligible),tostring(T.active(char,"purification")),C.revision,C.score,eligible and signature or ""},":")
-    if not dirty and current and current.key==key and current.cardId==cardId and not (current.waiting and F.available()) then
+    if not dirty and current and current.key==key and current.cardId==cardId then
         if V.clear() then show() end
         return
     end
@@ -140,9 +143,11 @@ LoopInGameThreadWithDelay(240,function()
         M.reset()
         primed=nil
     end
-    R.try("tea hook",T.watch)
-    R.try("polish hook",polish.watch)
-    R.try("purification",P.watch)
+    if not T.blocked then
+        R.try("tea hook",T.watch)
+        if not T.disabled.polish then R.try("polish hook",polish.watch) end
+        if not T.disabled.purification then R.try("purification",P.watch) end
+    end
     R.try("settings",S.tick,player())
 end)
 LoopInGameThreadWithDelay(600,function()
@@ -159,11 +164,28 @@ LoopInGameThreadWithDelay(600,function()
         if not c or not R.first("BP_ReceptionTable_C") then return end
         if lastCharacter~=c:GetAddress() then
             clearSession()
+            R.problem=nil
+            T.blocked=not K.check("Tea",function()
+                K.merchant(c)
+                T.checkSupply()
+                T.watch()
+            end)
+            T.disabled={}
+            for _,key in ipairs({"insight","purification","polish"}) do
+                T.disabled[key]=not K.check(key,K[key])
+            end
             lastCharacter=c:GetAddress()
             lastActive=nil
             R.log("character ready")
         end
-        T.sync()
+        if T.blocked then return end
+        local ok,err=pcall(T.sync)
+        if not ok then
+            T.blocked=true
+            R.problem="Supply"
+            R.log("Compatibility / "..tostring(err))
+            return
+        end
         local active=T.effect(c) or "none"
         if lastActive~=active then
             R.log("tea effect="..tostring(active))
@@ -188,7 +210,7 @@ LoopInGameThreadWithDelay(120,function()
 end)
 LoopInGameThreadWithDelay(F.interval,function()
     if not current or not current.pending then return end
-    local ok,key,best,message,waiting=pcall(function()
+    local ok,key,best,message=pcall(function()
         if dirty or not R.valid(pc) or pc.InPauseMenu or R.busy() or not T.active(R.first("BP_CharacterSubsystem_C")) then
             close();return
         end
@@ -199,11 +221,11 @@ LoopInGameThreadWithDelay(F.interval,function()
         R.try("cancel",F.cancel)
         if current then current.pending=false;current.message=R.tr("暂时无法预估","Estimate unavailable");R.try("render",show) end
     elseif current and key==current.key then
-        current.best,current.message,current.pending,current.waiting=best,message,false,waiting
+        current.best,current.message,current.pending=best,message,false
         if best and not dirty and hooks.RecalculateOreInfoAndGroups and hooks.CalculateOreInfo then
             remember(current)
         end
         R.try("render",show)
     end
 end)
-R.log("v1.3.0 loaded / score="..C.score.." / "..C.state)
+R.log("v1.3.4 loaded / score="..C.score.." / "..C.state)

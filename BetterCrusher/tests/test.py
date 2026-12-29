@@ -4,6 +4,7 @@ from lupa import LuaRuntime
 sys.path.insert(0,str(Path('scripts').resolve()))
 from assets import prices
 
+LuaRuntime().execute(Path('tests/compat.lua').read_text('utf8'))
 lua=LuaRuntime(unpack_returned_tuples=True)
 for p in Path('src').rglob('*.lua'):
     lua.compile(p.read_text('utf8'),name=str(p))

@@ -19,7 +19,7 @@ $flags=@('-std=c++20','-O2','-Wall','-Wextra','-Werror','-static','-s','-municod
 $libs=@("$stage/setup.o",'-lbcrypt','-lgdi32','-luser32','-ladvapi32','-lshell32','-lole32','-luuid')
 & $cc @flags tests/native_install.cpp @libs -o "$stage/test_install.exe"
 & "$stage/test_install.exe"
-$name='AbyssalTeaCollection-Setup-v1.3.1.exe'
+$name='AbyssalTeaCollection-Setup-v1.3.4.exe'
 & $cc @flags -mwindows installer/native/setup.cpp @libs -o "$stage/$name"
 $hash=(Get-FileHash "$stage/payload.lzms").Hash
 $check=Start-Process -FilePath "$stage/$name" -ArgumentList '--verify',$hash -WindowStyle Hidden -PassThru -Wait
@@ -27,7 +27,7 @@ if ($check.ExitCode -ne 0) {throw '安装器资源校验失败'}
 $imports=& "$Bin/llvm-objdump.exe" -p "$stage/$name" | Select-String 'DLL Name:' | ForEach-Object {($_.Line -split 'DLL Name: ')[1].Trim()}
 $unknown=$imports | Where-Object {$_ -notmatch '^(api-ms-win-crt-[\w-]+|bcrypt|gdi32|user32|advapi32|shell32|ole32|kernel32)\.dll$'}
 if (!$imports -or $unknown) {throw "请核对系统以外的 DLL 依赖 $unknown"}
-$out=New-Item -ItemType Directory -Force dist/v1.3.1
+$out=New-Item -ItemType Directory -Force dist/v1.3.4
 Copy-Item -LiteralPath "$stage/$name" -Destination $out
 & ./scripts/package.ps1 -Native
 Get-ChildItem $out -File | Select-Object Name,Length

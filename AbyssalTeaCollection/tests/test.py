@@ -2,6 +2,7 @@ import sys, tempfile, zipfile
 from pathlib import Path
 from lupa.lua54 import LuaRuntime
 root=Path(__file__).resolve().parents[1]
+LuaRuntime().execute(Path('tests/compat.lua').read_text('utf8'))
 lua=LuaRuntime(unpack_returned_tuples=True)
 for key,label in [('Insight','茗百道·杨枝甘露'),('Purification','茗百道·伯牙绝弦'),('Polish','茗百道·芋泥麻薯牛乳茶')]:
     tea=next((root/'.work/generated-teas').rglob('Indulgence_AbyssalTea_'+key+'.uexp')).read_bytes()
