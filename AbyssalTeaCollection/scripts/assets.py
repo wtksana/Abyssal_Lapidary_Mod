@@ -1,4 +1,4 @@
-"""Build three sets of version-locked UE 5.7 packages using the installed game's schema."""
+"""Build four sets of version-locked UE 5.7 packages using the installed game's schema."""
 from pathlib import Path
 import hashlib, struct, subprocess, sys, tempfile, shutil
 from lupa.lua54 import LuaRuntime
@@ -15,7 +15,7 @@ assets = work/'generated-teas'
 old = b'SilverBud'
 drinks = LuaRuntime().execute((root/'src/AbyssalTeaCollection/Scripts/core/drinks.lua').read_text('utf8'))
 teas = [(d.id.encode('ascii'), d.zh[1], d.zh[2]) for d in drinks.values()]
-assert len(teas)==3
+assert len(teas)==4
 
 def icon(new):
     img = Image.new('RGBA',(512,512))
@@ -24,6 +24,20 @@ def icon(new):
     g.ellipse((318,222,450,336),outline=gold,width=17)
     g.arc((61,340,429,451),13,167,fill=gold,width=16)
     g.rounded_rectangle((177,387,310,411),radius=10,fill=gold)
+    if new == b'AbyssalTea_Catalysis':
+        g.pieslice((80,62,404,394),0,180,fill='#315f37',outline=gold,width=16)
+        g.ellipse((80,184,404,267),fill='#bbe568',outline=gold,width=14)
+        g.arc((117,202,368,252),192,340,fill='#fbffd2',width=8)
+        g.ellipse((165,22,319,176),fill='#66461e',outline='#ffcf65',width=14)
+        g.line([(242,53),(242,99),(277,119)],fill=gold,width=14,joint='curve')
+        g.ellipse((231,88,253,110),fill='#ffcf65')
+        for points in [[(188,190),(144,184),(113,161),(96,113),(145,123),(177,149)],
+                       [(296,190),(340,184),(371,161),(388,113),(339,123),(307,149)]]:
+            g.polygon(points,fill='#9cdd52',outline=gold,width=6)
+            g.line([points[0],points[3]],fill='#487b32',width=6)
+        g.polygon([(242,280),(265,316),(242,352),(219,316)],fill=gold)
+        img.save(root/'assets/catalysis.png')
+        return img
     if new == b'AbyssalTea_Polish':
         g.pieslice((80,62,404,394),0,180,fill='#155449',outline=gold,width=16)
         g.ellipse((80,184,404,267),fill='#7ad7a2',outline=gold,width=14)
@@ -170,7 +184,7 @@ with tempfile.TemporaryDirectory(dir=work) as scratch:
         shutil.copyfile(file,directory/file.name)
     run('to-legacy',directory,directory/'readback','--no-shaders','--no-script-objects','--version','UE5_7','-f','AbyssalTea_')
     originals=list(assets.rglob('*AbyssalTea_*.u*'))
-    assert len(originals)==21
+    assert len(originals)==7*len(teas)
     for f in originals:
         assert f.read_bytes()==(directory/'readback'/f.relative_to(assets)).read_bytes(),f.name
-    print("OK 21 asset roundtrip checks")
+    print(f"OK {len(originals)} asset roundtrip checks")

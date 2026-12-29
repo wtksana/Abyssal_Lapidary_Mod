@@ -1,8 +1,8 @@
-# More Indulgences · Abyssal Tea Collection v1.3.4
+# More Indulgences · Abyssal Tea Collection v1.4.0
 
-Buy three new drinks from the Tea Merchant in Abyssal Lapidary. Enjoy them at the Tea Table in any order. Each costs $5,000 before trade modifiers and restocks to three servings.
+Buy four new drinks from the Tea Merchant in Abyssal Lapidary. Enjoy them at the Tea Table in any order. Each costs $5,000 before trade modifiers and restocks to three servings.
 
-Each drink works until the end of the day. Enjoy any combination once per drink per day, plus one regular Indulgence. For example, Silver Bud and all three drinks can be active together. The Tea Table remembers which ones you have used when you reload a save.
+Each drink works until the end of the day. Enjoy any combination once per drink per day, plus one regular Indulgence. For example, Silver Bud and all four drinks can be active together. The Tea Table remembers which ones you have used when you reload a save.
 
 ## Requirements and language
 
@@ -24,10 +24,10 @@ Subscribing downloads the files. You still need to install the mod.
 1. Close the game. Press Win + R, enter %LOCALAPPDATA%\GCMC and copy the entire Saved folder to a safe location.
 2. Extract the ZIP. The installer is unsigned. Use a trusted source. To check for file corruption, open PowerShell in the extracted folder and compare the output with SHA256SUMS.txt.
 
-   Get-FileHash .\AbyssalTeaCollection-Setup-v1.3.4.exe -Algorithm SHA256
+   Get-FileHash .\AbyssalTeaCollection-Setup-v1.4.0.exe -Algorithm SHA256
 
-3. Run AbyssalTeaCollection-Setup-v1.3.4.exe. Check the Steam folder or use Browse to choose the Abyssal Lapidary folder containing GCMC.exe.
-4. Select Install mod or Update / Reinstall. Versions 1.0.0 through 1.2.1 of AbyssalTeaCollection can be updated directly. The legacy single-drink mod AbyssalInsight requires separate save cleanup and removal with its original installer.
+3. Run AbyssalTeaCollection-Setup-v1.4.0.exe. Check the Steam folder or use Browse to choose the Abyssal Lapidary folder containing GCMC.exe.
+4. Select Install mod or Update / Reinstall. Versions 1.0.0 through 1.3.4 of AbyssalTeaCollection can be updated directly. The legacy single-drink mod AbyssalInsight requires separate save cleanup and removal with its original installer.
 5. Start the game through Steam. Open Settings → More Indulgences from the main menu or the Esc menu and check that the mod is enabled. Reopen the shop if necessary. If the settings page is missing, close the game and select Repair in the installer.
 
 ## Mingbaidao · Mango Pomelo Sago
@@ -46,12 +46,18 @@ Rub with the Polishing Stone to repair surface damage down to 0% at twice the sp
 
 Hold the Repair Grease injector steady to reach deeper layers. Injection is twice as fast, so grease is used faster too. Sustained injection covers about twice the normal radius. Each canister grade retains its original repair limit.
 
+## Mingbaidao · Four Seasons Spring
+
+Special minerals in all storage transform at 10× speed until midnight. Only the part of a time skip before midnight gets the bonus. From a fresh start, a mimic takes 36 in-game minutes and dormant gold takes 144. Broodstones earn new growth credit at 10× their usual rate.
+
+Check neighboring stones before drinking. Feeding can consume valuable gems, natural gold can turn into pyrite, and a Mother of Corruption gains a spread cycle every six in-game minutes. Material loss also speeds up. The usual adjacency, quality and material requirements still apply. Moving a stone can reset progress. The bonus ends outside storage and leaves the game clock and crafting speed unchanged.
+
 ## Disable or uninstall
 
 Disable mod pauses the effects and supply while keeping purchased drinks. Select Enable mod to resume.
 
 1. Back up your saves. In Settings → More Indulgences, select Uninstall mod.
-2. Load each affected save separately and wait for loading to finish. Select Clean current save and confirm only after backing up. This removes the drinks, their daily records and their shop inventory. Completed repairs and purified gems remain.
+2. Load each affected save separately and wait for loading to finish. Select Clean current save and confirm only after backing up. This removes the drinks, their daily records and their shop inventory. Completed repairs and purified gems remain. Cleanup does not reverse transformations, material loss or corruption.
 3. Save to a new slot and verify it. Do not save if cleanup fails. Cancel uninstall cannot restore removed items. Use your backup for that.
 4. Close the game and run the installer. Select Uninstall. Leave Keep item assets checked if any older saves or autosaves still reference these items. Remove assets only after all affected saves have been cleaned. Shared UE4SS files and local settings stay installed.
 

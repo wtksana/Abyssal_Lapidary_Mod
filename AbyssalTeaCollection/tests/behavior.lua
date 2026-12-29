@@ -48,6 +48,7 @@ local silver=obj("Indulgence_SilverBud",{Tier=4})
 local item=obj("Indulgence_AbyssalTea_Insight",{class="BPPDA_Item_Indulgence_C",Tier=4,Icon=obj("icon"),DefaultPrice=5000,["觉知设定比例"]=-1,Modifiers=map({})})
 local purity=obj("Indulgence_AbyssalTea_Purification",{class="BPPDA_Item_Indulgence_C",Tier=4,Icon=obj("icon2"),DefaultPrice=5000,["觉知设定比例"]=-1,Modifiers=map({})})
 local polishItem=obj("Indulgence_AbyssalTea_Polish",{class="BPPDA_Item_Indulgence_C",Tier=4,Icon=obj("icon3"),DefaultPrice=5000,["觉知设定比例"]=-1,Modifiers=map({})})
+local spring=obj("Indulgence_AbyssalTea_Catalysis",{class="BPPDA_Item_Indulgence_C",Tier=4,Icon=obj("icon4"),DefaultPrice=5000,["觉知设定比例"]=-1,Modifiers=map({})})
 local shop=obj("ItemMerchant_Tea",{Goods={}})
 local merch="AsItemMerchant_Goods_47_CD36ECBA49FA4FB7D9F27E892FD441D4"
 local stock="Dyn_StockNum_30_4992D8DB458C9B0DC034A0805BE0595A"
@@ -59,7 +60,7 @@ for i=1,15 do shop.Goods[i]={[good]=i==4 and silver or obj("other"..i)} end
 local saved=map({[silver]={[stock]=2}})
 local dialog=obj("dialog",{Map_Data_InteractiveEntity=map({[shop]={[merch]=saved}})})
 local vars={}
-for _,id in ipairs({"Insight","Purification","Polish"}) do
+for _,id in ipairs({"Insight","Purification","Polish","Catalysis"}) do
     vars[id]=obj("StoryVar_AbyssalTea_"..id,{class="PDA_StoryVariable_C"})
 end
 local foreign=obj("StoryVar_Other")
@@ -67,9 +68,10 @@ local records=map({[foreign]=7})
 dialog.StoryVariables=records
 local clock=obj("clock",{day=48,GetCurrentTotalDays=function(self)return self.day end})
 local char=obj("char",{num=3,CurrentIndulgence=item})
-char.pure=2;char.polish=1
-function char:GetNumOfItem(id,res) assert(id==item or id==purity or id==polishItem);res.Num=id==item and self.num or id==purity and self.pure or self.polish end
+char.pure=2;char.polish=1;char.spring=2
+function char:GetNumOfItem(id,res) if id==spring then res.Num=self.spring;return end;assert(id==item or id==purity or id==polishItem);res.Num=id==item and self.num or id==purity and self.pure or self.polish end
 function char:ModifyItemWithNum(id,num,refresh,res)
+    if id==spring then assert(num==-2);self.spring=self.spring+num;return end
     if id==polishItem then assert(num==-1);self.polish=self.polish+num;return end
     if id==purity then assert(num==-2);self.pure=self.pure+num;return end
     assert(id==item and num==-3 and refresh);self.num=self.num+num;res.Success=true
@@ -88,6 +90,7 @@ function StaticFindObject(k)
     if k:match("Indulgence_AbyssalTea_Insight") then return item end
     if k:match("Indulgence_AbyssalTea_Purification") then return purity end
     if k:match("Indulgence_AbyssalTea_Polish") then return polishItem end
+    if k:match("Indulgence_AbyssalTea_Catalysis") then return spring end
     if k:match("ItemMerchant_Tea") then return shop end
     if k:match("DT_MineralMaterial") then return tableData end
     if k:match("Curve_Score") then return curve end
@@ -103,16 +106,16 @@ item.Modifiers=map({})
 local knownMerchants=dialog.Map_Data_InteractiveEntity
 dialog.Map_Data_InteractiveEntity=map({})
 tea.sync()
-check(#shop.Goods==18 and not saved.data[item],"新档尚无商人库存表时仍有商品")
+check(#shop.Goods==19 and not saved.data[item],"新档尚无商人库存表时仍有商品")
 dialog.Map_Data_InteractiveEntity=knownMerchants
 tea.sync();tea.sync()
-check(#shop.Goods==18 and shop.Goods[16][good].DefaultPrice==5000 and shop.Goods[16][init]==3 and saved.data[item][stock]==3 and tea.active(char),"新茶 5000、库存 3 及当前效果")
+check(#shop.Goods==19 and shop.Goods[16][good].DefaultPrice==5000 and shop.Goods[16][init]==3 and saved.data[item][stock]==3 and tea.active(char),"新茶 5000、库存 3 及当前效果")
 check(shop.Goods[17][good]==purity and saved.data[purity][stock]==3,"伯牙绝弦独立供货")
 check(not char.CurrentIndulgence and records.data[vars.Insight]==49,"旧档当日茶效转存后释放原版栏位")
-for id,drink in pairs({Insight=item,Purification=purity,Polish=polishItem}) do
+for id,drink in pairs({Insight=item,Purification=purity,Polish=polishItem,Catalysis=spring}) do
     assert(drink["可与其他嗜好品混用"] and drink["混用服用记录"]==vars[id] and drink.DefaultPrice==5000)
 end
-check(not silver["可与其他嗜好品混用"] and not silver["混用服用记录"],"仅为三种茶绑定各自的服用日")
+check(not silver["可与其他嗜好品混用"] and not silver["混用服用记录"],"仅为四种茶绑定各自的服用日")
 do
     local original=StaticFindObject
     local code="en-US"
@@ -126,13 +129,14 @@ do
     check(item.Name=="Mingbaidao · Mango Pomelo Sago" and purity.Name=="Mingbaidao · Boya Juexian"
         and polishItem.Name=="Mingbaidao · Taro Mochi Milk Tea" and item.Description:find("Mineral Sense")
         and purity.Description:find("Quickening") and polishItem.Description:find("Repair Grease"),"英文饮品名称和描述")
+    assert(spring.Name=="Mingbaidao · Four Seasons Spring" and spring.Description:find("10×"))
     local ok,msg=C.save("206","on")
     check(not ok and msg:find("whole number") and C.score==205,"英文评分错误提示不改变设置")
     code="fr";assert(R.refreshLanguage() and R.language=="en")
     code="zh-Hant";assert(R.refreshLanguage() and R.language=="zh")
     tea.sync()
     check(item.Name=="茗百道·杨枝甘露" and purity.Name=="茗百道·伯牙绝弦" and polishItem.Name=="茗百道·芋泥麻薯牛乳茶"
-        and tea.active(char) and records.data[vars.Insight]==49 and #shop.Goods==18 and not silver.Name,"语言回退和切换不影响库存、记录和原版饮品")
+        and tea.active(char) and records.data[vars.Insight]==49 and #shop.Goods==19 and not silver.Name,"语言回退和切换不影响库存、记录和原版饮品")
     StaticFindObject=original
 end
 clock.day=49
@@ -140,13 +144,14 @@ check(not tea.effect(char),"次日失效")
 records:Add(vars.Purification,50)
 check(tea.effect(char)=="purification" and not tea.active(char),"净化不附带感知")
 check(shop.Goods[18][good]==polishItem and saved.data[polishItem][stock]==3,"芋泥麻薯牛乳茶独立供货")
+check(shop.Goods[19][good]==spring and saved.data[spring][stock]==3 and spring.Description:find("10 倍"),"四季春独立供货及风险说明")
 clock.day=50
 records:Add(vars.Polish,51)
 check(tea.effect(char)=="polish" and not tea.active(char),"芋泥麻薯牛乳茶仅增强修复")
 saved.data[polishItem][stock]=2
 saved.data[purity][stock]=1
 saved.data[item][stock]=0;tea.reset();tea.sync()
-check(saved.data[item][stock]==0 and saved.data[purity][stock]==1 and saved.data[polishItem][stock]==2 and #shop.Goods==18,"重复读档不补库存")
+check(saved.data[item][stock]==0 and saved.data[purity][stock]==1 and saved.data[polishItem][stock]==2 and #shop.Goods==19,"重复读档不补库存")
 char.CurrentIndulgence=silver
 do
     local previous,hook=RegisterHook
@@ -164,28 +169,34 @@ do
     char.full=true
     check(not locked(item) and not locked(purity) and locked(polishItem) and locked(silver)
         and locked(obj("Indulgence_NightmareTincture")),"满觉知仅放行当天未饮用的模组茶")
+    assert(not locked(spring));records:Add(vars.Catalysis,51);assert(locked(spring))
     save.InSaving=true;assert(locked(item));save.InSaving=false
     C.state="off";assert(locked(item));C.state="on"
     char.full=false
 end
 records:Add(vars.Insight,51);records:Add(vars.Purification,51)
 tea.sync()
-check(tea.effect(char)=="insight+purification+polish" and char.CurrentIndulgence==silver,"三种茶和原版普通嗜好品共存")
+check(tea.effect(char)=="insight+purification+polish+catalysis" and char.CurrentIndulgence==silver,"四种茶和原版普通嗜好品共存")
+assert(tea.takenDay("catalysis")==50)
+tea.disabled.catalysis=true;tea.sync()
+assert(tea.effect(char)=="insight+purification+polish" and not tea.takenDay("catalysis") and shop.Goods[19][chance]==0)
+tea.disabled.catalysis=false;tea.sync()
+assert(shop.Goods[19][chance]==1)
 dialog.StoryVariables=map({})
-check(not tea.effect(char),"同日切换存档不串茶效")
+check(not tea.effect(char) and not tea.takenDay("catalysis"),"同日切换存档不串茶效")
 dialog.StoryVariables=records
 C.state="off";tea.sync()
-check(not tea.effect(char) and shop.Goods[18][chance]==0 and shop.Goods[16][chance]==0 and shop.Goods[16][restock]==2 and char.num==3,"停用保留")
+check(not tea.effect(char) and not tea.takenDay("catalysis") and shop.Goods[19][chance]==0 and shop.Goods[18][chance]==0 and shop.Goods[16][chance]==0 and shop.Goods[16][restock]==2 and char.num==3,"停用保留")
 C.state="on";tea.sync()
-check(tea.effect(char)=="insight+purification+polish" and shop.Goods[16][restock]==1 and saved.data[item][stock]==0,"重新启用后等待正常补货")
+check(tea.effect(char)=="insight+purification+polish+catalysis" and shop.Goods[16][restock]==1 and saved.data[item][stock]==0,"重新启用后等待正常补货")
 C.state="pending";save.InLoading=true
 check(not pcall(tea.clean) and char.num==3,"读档保护")
 save.InLoading=false;save.InSaving=true
 check(not pcall(tea.clean) and char.num==3,"保存保护")
 save.InSaving=false;tea.clean();tea.sync()
-check(not saved.data[item] and not saved.data[purity] and not saved.data[polishItem] and char.polish==0 and char.pure==0 and saved.data[silver][stock]==2 and char.num==0 and char.CurrentIndulgence==silver,"仅清理当前档自有数据")
+check(not saved.data[item] and not saved.data[purity] and not saved.data[polishItem] and not saved.data[spring] and char.spring==0 and char.polish==0 and char.pure==0 and saved.data[silver][stock]==2 and char.num==0 and char.CurrentIndulgence==silver,"仅清理当前档自有数据")
 check(records.data[foreign]==7 and not records:Contains(vars.Insight) and not records:Contains(vars.Purification)
-    and not records:Contains(vars.Polish),"移除三条服用日并保留其他剧情变量")
+    and not records:Contains(vars.Polish) and not records:Contains(vars.Catalysis),"移除四条服用日并保留其他剧情变量")
 char.CurrentIndulgence=nil
 C.state="on"
 do

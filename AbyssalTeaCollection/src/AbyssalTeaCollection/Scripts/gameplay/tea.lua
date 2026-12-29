@@ -89,12 +89,27 @@ local function taken(records,tea,day)
     return day and R.valid(tea.record) and records:Contains(tea.record)
         and records:Find(tea.record):get()==day
 end
+-- 跨日结算发生在时钟更新之后，需要保留原服用日。
+function T.takenDay(key)
+    if C.state~="on" or T.blocked or T.disabled[key] then return end
+    for _,tea in ipairs(teas) do
+        if tea.key==key and R.valid(tea.record) then
+            local dlg=R.first("BP_DialogueSubsystem_C")
+            local records=dlg and dlg.StoryVariables
+            if records and records:Contains(tea.record) then
+                local value=records:Find(tea.record):get()
+                if value>0 then return value-1 end
+            end
+            return
+        end
+    end
+end
 local watched=false
 local function checkDaily(_,entry,locked)
     if T.blocked or C.state~="on" or not locked:get() or R.busy() then return end
     for _,tea in ipairs(teas) do
         if R.same(entry:get(),tea.item) then
-            -- 原版混用酊剂会改变觉知，觉知满时被禁用。本模组三茶没有该效果。
+            -- 原版混用酊剂会改变觉知，觉知满时被禁用。本模组茶饮没有该效果。
             local c,dlg=R.first("BP_CharacterSubsystem_C"),R.first("BP_DialogueSubsystem_C")
             local day=today()
             if day and c and dlg and c:IsAwarenessMaxed() and R.same(tea.item[recordKey],tea.record)

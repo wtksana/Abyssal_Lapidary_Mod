@@ -27,7 +27,7 @@ static class Deploy
     public static bool Chinese { get; set; } = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="zh";
     public static string Tr(string zh,string en) => Chinese ? zh : en;
     public static string ModName => Tr("更多嗜好品·地渊茗百道","More Indulgences · Abyssal Tea Collection");
-    public const string Version = "1.3.4";
+    public const string Version = "1.4.0";
     static readonly string Store = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"AbyssalTeaCollection");
     public static string Log => Path.Combine(Store,"install.log");
     static readonly Dictionary<string,byte[]> Payload = ReadZip();

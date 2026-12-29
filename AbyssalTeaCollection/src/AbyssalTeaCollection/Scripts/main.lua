@@ -1,4 +1,4 @@
--- AbyssalTeaCollection 1.3.4
+-- AbyssalTeaCollection 1.4.0
 local dir=assert(debug.getinfo(1,"S").source:match("^@(.+[/\\])"))
 local function module(name,...) return assert(loadfile(dir..name..".lua"))(...) end
 local R=module("core/runtime")
@@ -11,6 +11,7 @@ local F=module("estimation/facets",R,C)
 local W=module("ui/widgets",R)
 local P=module("gameplay/purification",R,T,W)
 local polish=module("gameplay/polish",R,T)
+local catalysis=module("gameplay/catalysis",R,T,K)
 local marks=module("ui/polish",R,W,polish)
 local S=module("ui/settings",R,W,C,T)
 local V=module("ui/insight",R,W,T)
@@ -174,6 +175,7 @@ LoopInGameThreadWithDelay(600,function()
             for _,key in ipairs({"insight","purification","polish"}) do
                 T.disabled[key]=not K.check(key,K[key])
             end
+            T.disabled.catalysis=not K.check("catalysis",catalysis.watch)
             lastCharacter=c:GetAddress()
             lastActive=nil
             R.log("character ready")
@@ -228,4 +230,4 @@ LoopInGameThreadWithDelay(F.interval,function()
         R.try("render",show)
     end
 end)
-R.log("v1.3.4 loaded / score="..C.score.." / "..C.state)
+R.log("v1.4.0 loaded / score="..C.score.." / "..C.state)

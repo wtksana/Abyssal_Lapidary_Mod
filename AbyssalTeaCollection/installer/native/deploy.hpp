@@ -43,7 +43,7 @@ wstring message() {
     }
     catch (...) { return tr(L"安装器出现错误。",L"Setup failed."); }
 }
-constexpr auto modVersion = "1.3.4";
+constexpr auto modVersion = "1.4.0";
 const string bin = "GCMC/Binaries/Win64/", loader = bin+"ue4ss/";
 const string mod = loader+"Mods/AbyssalTeaCollection/", pack = "GCMC/Content/Paks/AbyssalTeaCollection_P.";
 const string receipt = bin+"AbyssalTeaCollection.install.json";

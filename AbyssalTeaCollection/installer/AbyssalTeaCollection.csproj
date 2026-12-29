@@ -7,8 +7,8 @@
     <Nullable>enable</Nullable>
     <Product>更多嗜好品·地渊茗百道</Product>
     <AssemblyTitle>更多嗜好品·地渊茗百道 · 安装程序</AssemblyTitle>
-    <Version>1.3.4</Version>
-    <AssemblyName>AbyssalTeaCollection-Setup-v1.3.4</AssemblyName>
+    <Version>1.4.0</Version>
+    <AssemblyName>AbyssalTeaCollection-Setup-v1.4.0</AssemblyName>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <PublishSingleFile>true</PublishSingleFile>
     <SelfContained>true</SelfContained>

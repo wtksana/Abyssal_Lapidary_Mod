@@ -2,7 +2,7 @@ param([switch]$Native)
 $ErrorActionPreference='Stop'
 Set-Location "$PSScriptRoot\.."
 $project=([xml](Get-Content installer/AbyssalTeaCollection.csproj -Raw)).Project.PropertyGroup
-$version=if ($Native){'1.3.4'}else{$project.Version}
+$version=if ($Native){'1.4.0'}else{$project.Version}
 $out=if ($Native){"$PWD/dist/v$version"}else{"$PWD/dist"}
 $source="$out/AbyssalTeaCollection-Source-v$version.zip"
 $exe="$out/AbyssalTeaCollection-Setup-v$version.exe"
@@ -23,7 +23,7 @@ if ($Native) {
     $english=$english.Replace($originalExe,[IO.Path]::GetFileName($exe)).Replace('Windows x64 and','Windows 10 / 11 x64 and').Replace('The offline installer includes .NET and UE4SS',"Native setup v$version ships mod v$($project.Version). Run this setup to update an existing installation. The offline installer includes UE4SS")
     if ($english.Contains('includes .NET')) {throw '请检查英文安装说明'}
 }
-$files=@(Get-Item README.md,.gitignore,assets/tea.ico,assets/tea.png,assets/purification.png,assets/polish.png,src/AbyssalTeaCollection/enabled.txt)
+$files=@(Get-Item README.md,.gitignore,assets/tea.ico,assets/tea.png,assets/purification.png,assets/polish.png,assets/catalysis.png,src/AbyssalTeaCollection/enabled.txt)
 $files+=Get-ChildItem -File -Recurse src -Filter '*.lua'
 $files+=Get-ChildItem -File scripts/*.ps1,scripts/*.py,installer/*.cs,installer/*.csproj,tests/*.cs,tests/*.csproj,tests/*.lua,tests/*.py,docs/*.md
 $files+=Get-ChildItem -File installer/native/*.cpp,installer/native/*.hpp,installer/native/*.rc,installer/native/*.manifest,tests/native_install.cpp

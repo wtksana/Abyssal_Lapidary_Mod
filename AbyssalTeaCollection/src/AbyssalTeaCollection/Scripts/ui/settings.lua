@@ -52,7 +52,7 @@ local function mount(menu,pc,previous)
         slot:SetSize({Value=1,SizeRule=1})
         add(w,fn,visible)
     end
-    W.line(menu,body,title.."    v1.3.4",W.gold,22,12)
+    W.line(menu,body,title.."    v1.4.0",W.gold,22,12)
     st.status=W.line(menu,body,"",W.green,16)
     W.line(menu,body,tr("茗百道·杨枝甘露 · 刻面预测","Mingbaidao · Mango Pomelo Sago · Facet preview"),W.gold,20,20)
     local line=row()
@@ -86,8 +86,11 @@ local function mount(menu,pc,previous)
         "Move the polishing stone back and forth. Speed and radius are doubled. Surface damage can reach 0%."),W.muted)
     W.line(menu,body,tr("修补脂注射速度翻倍。持续注射可扩大覆盖半径至约两倍并深入修复，下限由脂罐品质决定。",
         "Repair Grease injects twice as fast. Hold steady to reach deeper and roughly double the radius. Canister limits remain."),W.muted)
-    W.line(menu,body,tr("三种茶每天各可享用一次，效果可叠加，不占用原版普通嗜好品名额。",
-        "Enjoy each drink once per day alongside one regular Indulgence. All three effects stack."),W.muted)
+    W.line(menu,body,tr("茗百道·四季春 · 矿物催化","Mingbaidao · Four Seasons Spring · Mineral Catalysis"),W.gold,20,20)
+    W.line(menu,body,tr("今日所有仓库内的特殊矿物以 10 倍速度转化，吞食、损耗与腐化传播也会同步加速。",
+        "Special minerals in all storage transform at 10× speed today, including feeding, material loss and corruption spread."),W.muted)
+    W.line(menu,body,tr("四种茶每天各可享用一次，效果可叠加，不占用原版普通嗜好品名额。",
+        "Enjoy each drink once per day alongside one regular Indulgence. All four effects stack."),W.muted)
     W.line(menu,body,tr("模组管理","Mod management"),W.gold,20,20)
     W.line(menu,body,tr("停用后不再供应新茶，保留已购库存。变更供货后请重新打开商店。",
         "Disabling stops new supply and keeps purchased stock. Reopen the shop after changing supply."),W.muted)
@@ -106,8 +109,8 @@ local function mount(menu,pc,previous)
     control(line,tr("清理当前档","Clean current save"),function()
         assert(R.valid(R.first("BP_ReceptionTable_C")) and not R.busy(),tr("请读档并等待存读档完成。","Load a save and wait until loading is complete."))
         st.confirm=R.first("BP_CharacterSubsystem_C")
-        display(st,tr("仅移除当前档的三种茶、当天茶效和对应茶商库存，操作不可撤销。请先备份。",
-            "This removes the three Mod teas, today's effects and their shop stock from this save. Back up first. This cannot be undone."),true)
+        display(st,tr("仅移除当前档的四种茶、当天茶效和对应茶商库存，操作不可撤销。请先备份。",
+            "This removes the four Mod teas, today's effects and their shop stock from this save. Back up first. This cannot be undone."),true)
     end,function()return C.state=="pending" and not st.confirm end)
     control(line,tr("确认已备份并清理","Backed up. Clean now"),function()
         assert(R.same(st.confirm,R.first("BP_CharacterSubsystem_C")),tr("存档已改变，请重新确认","The save changed. Confirm again."))
