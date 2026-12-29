@@ -2,6 +2,8 @@
 
 独立 UE4SS 4.0.0 模组。支持 Steam 1.0.7+ Build 27480323+。八条合作升级线，定向寻矿、候选比选、特殊货源与原版吊篮交付。
 
+v1.1.0 的 22 种特殊货源沿用原有合作等级、勘探、活化和折扣规则。除饕餮与错时岩外，20 种可指定保底品质。保留当天线索、执照、冷却、每日和一次性购买限制。
+
 [中文使用说明](docs/使用说明.md) · [English](docs/Guide-English.md) · [验证报告](docs/验证报告.md) · [Steam 创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3864530004) · [发布说明](docs/Workshop.md)
 
 ## 构建

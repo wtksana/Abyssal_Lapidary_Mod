@@ -13,6 +13,7 @@ function O.read(o)
         local s=C.decode(value%1000)
         s.grams=value//1000
         s.name=o.MineralName:ToString()
+        s.special=o.bSpecial
         return s
     end
 end
@@ -31,8 +32,30 @@ function O.pending(clean)
     return n
 end
 local function now() return os.clock() end
+O.special=G.special
+function O.available(s,source)
+    local h=U.h
+    if s.special then
+        if not source or source.license~=s.license or h:ReadLicenseLevel()<source.license
+            or (s.q>1 and not source.quality) or (s.a>0 and not source.activation) then return false end
+        local leads=h:GetTodayLeads()
+        local found=false
+        for i=1,#leads do
+            if leads[i]:get():ToString()==s.name then found=true;break end
+        end
+        if not found then return false end
+        -- Zero cooldown still permits just one purchase of each lead per day.
+        local orders,today=h.State.Orders,h:GetToday()
+        for i=#orders,1,-1 do
+            local o=orders[i]
+            if o.bSpecial and (not source.repeatable or o.OrderDay==today)
+                and o.MineralName:ToString()==s.name then return false end
+        end
+    end
+    return h:GetCooldownLeft(FName(s.name),s.special==true,s.license)==0
+end
 function O.quote(s)
-    local qt=U.h:GetQuote(FName(s.name),false,s.q-1)
+    local qt=U.h:GetQuote(FName(s.name),s.special==true,s.special and 0 or s.q-1)
     assert(qt.bValid and qt.BasePrice>0,tr("货源已变化，请刷新。","Source changed. Refresh the list."))
     s.auction=qt.bAuctionSource
     return C.quote(qt.BasePrice,s.q,s.m,s.a,U.levels[8])
@@ -42,7 +65,9 @@ local function check(j)
     assert(U.live() and not U.retiring and R.same(h,j.h) and h:GetToday()==j.day and j.open(),tr("委托已取消","Order cancelled"))
     assert(not U.lock and s.m<=U.levels[3] and s.a<=U.levels[4] and s.q<=4+U.levels[2])
     assert(h:ReadLicenseLevel()>=math.max(s.license,C.license[s.q]),tr("执照等级不足","License required"))
-    assert(h:GetCooldownLeft(FName(s.name),false,s.license)==0,tr("寻矿冷却中","Cooling down"))
+    local source=s.special and G.special(s.name)
+    assert(O.available(s,source),tr("线索不可用或寻矿冷却中","Lead unavailable or cooling down"))
+    if s.special and j.choice then assert(R.same(source.ore,j.choice.ore),"Source changed") end
     assert(h:GetOrdersToday()<h:GetDailyOrderLimit(),tr("今日委托已满","Daily limit reached"))
     assert(O.quote(s).total==j.total and h:ReadBalance()>=j.total,tr("请核对报价及余额","Check price and funds"))
 end
@@ -50,7 +75,7 @@ function O.begin(s,total,open,notify)
     assert(not U.job)
     local j={spec=s,h=U.h,day=U.h:GetToday(),total=total,open=open,notify=notify,attempt=0}
     check(j)
-    j.cat=G.catalog()
+    j.cat=G.catalog(s.special)
     j.options=G.options(j.cat,s)
     j.start=now()
     U.job=j
@@ -69,7 +94,7 @@ local function commit(j)
     local h=U.h
     local o=G.draft(j)
     o.OrderGuid=StaticFindObject('/Script/Engine.Default__KismetGuidLibrary'):NewGuid()
-    o.bSpecial=false;o.OrderDay=j.day;o.DueDay=j.day+1;o.PricePaid=j.total;o.State=0
+    o.bSpecial=j.spec.special==true;o.OrderDay=j.day;o.DueDay=j.day+1;o.PricePaid=j.total;o.State=0
     local k=token(o)
     local st=h.State
     local n=#st.Orders
@@ -150,7 +175,7 @@ local function replay(j)
     local o=find(j)
     if not o then G.dispose(j);U.delivery=nil;h.bClaiming=false;return end
     if not j.actor then
-        j.cat=G.catalog()
+        j.cat=G.catalog(j.spec.special)
         G.spawn(j,o)
         return
     end

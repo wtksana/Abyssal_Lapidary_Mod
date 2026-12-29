@@ -43,7 +43,7 @@ wstring message() {
     }
     catch (...) { return tr(L"安装器出现错误。",L"Setup failed."); }
 }
-constexpr auto modVersion = "1.0.6";
+constexpr auto modVersion = "1.1.0";
 const string bin = "GCMC/Binaries/Win64/", loader = bin+"ue4ss/";
 const string mod = loader+"Mods/MineralHunterUpgrades/", pack = "GCMC/Content/Paks/MineralHunterUpgrades_P.";
 const string receipt = bin+"MineralHunterUpgrades.install.json";

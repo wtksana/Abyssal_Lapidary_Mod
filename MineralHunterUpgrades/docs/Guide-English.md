@@ -1,12 +1,12 @@
-# Mineral Hunter Upgrades v1.0.6
+# Mineral Hunter Upgrades v1.1.0
 
 Eight independent upgrade tracks for the Mineral Hunter in Abyssal Lapidary. Request higher quality, specify activation, or pay for a survey that compares multiple samples. Pick up the winning ore from the usual delivery basket the next day.
 
 ## Installation
 
-Version 1.0.6 fixes a false compatibility warning when loading a save with ore in the delivery basket. Run the new installer to update. You do not need to uninstall or reset your upgrades.
+Version 1.1.0 extends your existing upgrades to special orders. Run the new installer to update. You do not need to uninstall or reset your upgrades.
 
-Windows 10/11 x64, Steam 1.0.7 or later (minimum Build 27480323). Close the game and back up your saves. Extract the player ZIP. Run MineralHunterUpgrades-Setup-v1.0.6.exe and confirm the directory containing GCMC.exe. The installer includes UE4SS 4.0.0 and its license. It reuses a compatible loader. No other mod is required.
+Windows 10/11 x64, Steam 1.0.7 or later (minimum Build 27480323). Close the game and back up your saves. Extract the player ZIP. Run MineralHunterUpgrades-Setup-v1.1.0.exe and confirm the directory containing GCMC.exe. The installer includes UE4SS 4.0.0 and its license. It reuses a compatible loader. No other mod is required.
 
 ## Upgrades
 
@@ -19,7 +19,15 @@ Unlock the hunter through normal gameplay. Choose Upgrades at the top of the hun
 - Order capacity raises the shared limit to 8 before talents.
 - New sources add eight special leads to the daily draw.
 - Daily leads raises the base draw to 7–8 before talents, subject to eligibility.
-- Loyalty gives up to 25% off regular orders. Special orders have fixed prices and specifications.
+- Loyalty gives up to 25% off regular and special orders, including premiums.
+
+## Special orders
+
+Select a daily lead and use the arrows to choose minimum quality, survey effort and activation. Check the total and hold to order. Switching leads or returning to regular orders resets the extra options. All 14 original and 8 additional sources use your existing upgrades. Pending orders stay unchanged.
+
+Premiums use the original lead price. A $18,000 lead with Exquisite quality, survey V and full activation costs $148,500 with maximum Loyalty. Search speed shortens cooldowns. Each lead still allows only one purchase per day and unique purchases stay unique.
+
+Taotie improves by consuming gems and HourBane has no quality grade, so neither offers a quality guarantee. All 22 sources support activation and sample comparison. Only eligible small crystals can roll a larger size range. Fixed-size samples may weigh the same. Failed searches cost no money or quota.
 
 ## Upgrade costs by level
 

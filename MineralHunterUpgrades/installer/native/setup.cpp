@@ -90,7 +90,7 @@ struct Window {
         SetWindowTextW(dlg,(name+tr(L" · 安装程序",L" · Setup")).c_str());
         SendDlgItemMessageW(dlg,Title,WM_SETFONT,WPARAM(zh?titleZh:titleEn),FALSE);
         set(Title,name);
-        set(Sub,tr(L"安装器 v1.0.6     /     模组 v1.0.6     ·     Windows x64",L"Setup v1.0.6     /     Mod v1.0.6     ·     Windows x64"));
+        set(Sub,tr(L"安装器 v1.1.0     /     模组 v1.1.0     ·     Windows x64",L"Setup v1.1.0     /     Mod v1.1.0     ·     Windows x64"));
         set(Folder,tr(L"Steam 游戏目录",L"Steam game folder"));
         set(Language,tr(L"English",L"简体中文"));
         set(Browse,tr(L"浏览",L"Browse"));

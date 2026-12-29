@@ -4,15 +4,36 @@ local function config(b)
     if R.valid(b.OreSDFGemConfig) then return b.OreSDFGemConfig.Config end
     return b.LocalConfig
 end
-function G.catalog()
-    local h=U.h
-    local src=h:GatherCatalogSource()
-    local level=h:ReadLicenseLevel()
-    local index,normal,auction={},{},{}
+local function materials()
+    local index={}
     local dt=R.load(R.asset('OreAndGem/DT_MineralMaterial'))
     dt:ForEachRow(function(k,v)
         index[type(k)=='string' and k or k:ToString()]={id=v.MaterialIndex,quality=v.bEnableQuality}
     end)
+    return index,dt
+end
+local specialIndex
+function G.special(name)
+    if not specialIndex then specialIndex=materials() end
+    local mt=specialIndex[name]
+    if not mt then return end
+    local list=U.h.Config.Specials
+    for i=1,#list do
+        local x=list[i]
+        if x.MineralName:ToString()==name and R.valid(x.Ore) then
+            -- Taotie gains quality by consuming gems. HourBane has activation but no grade.
+            return {ore=x.Ore,license=x.RequiredLicense,repeatable=x.bRepeatable,
+                quality=mt.quality and name~="Taotie",activation=mt.quality or name=="HourBane"}
+        end
+    end
+end
+function G.catalog(special)
+    local index,dt=materials()
+    if special then return {index=index,dt=dt} end
+    local h=U.h
+    local src=h:GatherCatalogSource()
+    local level=h:ReadLicenseLevel()
+    local normal,auction={},{}
     local function sources(list,dest)
         for i=1,#list do
             local e=list[i]:get()
@@ -41,6 +62,20 @@ function G.catalog()
     return {normal=normal,auction=auction,index=index,dt=dt,level=level}
 end
 function G.options(cat,s)
+    if s.special then
+        local ore=assert(G.special(s.name)).ore
+        local choice={ore=ore}
+        for i=1,#ore.SDFGemConfigs do
+            local pool=config(ore.SDFGemConfigs[i]).MineralPool
+            for j=1,#pool do
+                if pool[j].MineralName:ToString()==s.name and pool[j].Weight>0 then
+                    choice.slot,choice.entry=i,j
+                    return {choice}
+                end
+            end
+        end
+        return {choice}
+    end
     local pool=s.auction and cat.auction or cat.normal
     local list=pool[s.name]
     if list then return list end
@@ -77,13 +112,14 @@ function G.draft(job)
     o.MineralName=FName(s.name)
     o.Ore=sys:Conv_ObjectToSoftObjectReference(ore)
     o.Seed=job.seed
-    o.MinimumQuality=s.q
+    o.bSpecial=s.special==true
+    o.MinimumQuality=s.special and s.q==1 and 0 or s.q
     local z=o.Overrides
-    z.MinimumQuality=s.q
+    z.MinimumQuality=o.MinimumQuality
     if job.rock then
         z.bOverrideMotherRock=true;z.MotherRockName=FName(job.rock);z.MotherRockMaterialIndex=job.cat.index[job.rock].id
     end
-    if c.slot then
+    if c.slot and (not s.special or job.expand) then
         z.bOverrideSDFGemConfigs=true
         for i=1,#ore.SDFGemConfigs do z.SDFGemConfigs[i]=ore.SDFGemConfigs[i] end
         local b=z.SDFGemConfigs[c.slot]
@@ -92,8 +128,10 @@ function G.draft(job)
             b.OreSDFGemConfig=nil
         end
         local conf=b.LocalConfig
-        conf.SpawnChance=1
-        for j=1,#conf.MineralPool do conf.MineralPool[j].Weight=j==c.entry and 1 or 0 end
+        if not s.special then
+            conf.SpawnChance=1
+            for j=1,#conf.MineralPool do conf.MineralPool[j].Weight=j==c.entry and 1 or 0 end
+        end
         local m=conf.MineralPool[c.entry]
         assert(m.MineralName:ToString()==s.name)
         if job.expand and m.bUseMineralHabits then

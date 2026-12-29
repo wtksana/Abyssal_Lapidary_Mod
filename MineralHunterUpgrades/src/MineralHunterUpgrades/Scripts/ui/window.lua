@@ -167,10 +167,10 @@ local hooked=false
 local function onArrow(st,button,arrow)
     local w=st.w
     if not R.same(arrow.button,button) or not R.shown(w) or w.bClosing or not R.valid(w.Model)
-        or w.Model:GetTab()~=0 or R.same(w.Switcher_Content_0:GetActiveWidget(),st.root)
+        or w.Model:GetTab()~=st.orderTab or R.same(w.Switcher_Content_0:GetActiveWidget(),st.root)
         or not st.custom:IsVisible() or U.job or U.retiring or U.removed or not U.live() then return end
-    local cap=U.levels[arrow.branch]
-    if cap==0 then return end
+    local cap=st.caps[arrow.key]
+    if not arrow.enabled or cap==0 then return end
     st[arrow.key]=(st[arrow.key]+arrow.delta)%(cap+1)
     notice(st,nil)
     st.t=nil
@@ -201,7 +201,7 @@ local function filters(st,key,title)
         local b=R.widget(w,w.Button_QPrev_0:GetClass(),w:GetOwningPlayer())
         b:SetRenderOpacity(0)
         cover(overlay,b)
-        st.arrows[b:GetAddress()]={button=b,image=arrowImage,key=key,delta=delta,branch=key=='m' and 3 or 4}
+        st.arrows[b:GetAddress()]={button=b,image=arrowImage,key=key,delta=delta}
         cell(row,box(w,overlay,40,34))
     end
     arrow(-1,w.Image_QPrev_0)
@@ -209,14 +209,18 @@ local function filters(st,key,title)
     cell(row,box(w,t,158))
     arrow(1,w.Image_QNext_0)
     st.custom:AddChild(row)
-    return t
+    return t,row
 end
 local function confirm(st)
     if U.job then O.cancel(tr('已取消，未扣款。','Cancelled. No charge.'));return end
     local w=st.w
-    if not st.spec or w.Model:GetTab()~=0 then return end
+    local spec,tab=st.spec,st.orderTab
+    if not spec or w.Model:GetTab()~=tab then return end
     local function open()
-        return R.shown(w) and not w.bClosing and w.Model:GetTab()==0 and not st.page
+        if not R.shown(w) or w.bClosing or w.Model:GetTab()~=tab or st.page then return false end
+        local v=w.CurrentView
+        return v.bHasDetail and not v.bDetailLocked and R.valid(v.SelectedItem)
+            and v.SelectedItem.Row.MineralName:ToString()==spec.name
     end
     O.begin(st.spec,st.quote.total,open,function(msg,success)
         if success then w:RefreshView() end
@@ -330,9 +334,12 @@ local function mount(w)
     st.root=body
     w.Switcher_Content_0:AddChild(st.root)
     st.custom=W.make(w,'VerticalBox')
+    st.grade,st.gradeRow=filters(st,'gradeIndex',tr('保底品质','Min. quality'))
+    st.gradeIndex=0
     st.mass=filters(st,'m',tr('勘探强度','Survey effort'))
     st.active=filters(st,'a',tr('活化要求','Activation'))
     st.cost=add(st.custom,text(w,'',12),2)
+    st.cost:SetAutoWrapText(true)
     st.note=add(w.Text_OrderNote_1:GetParent(),text(w,'',13,pale),1)
     st.note:SetAutoWrapText(true)
     notice(st,nil)
@@ -362,14 +369,17 @@ local function update(st)
     st.tab:SetIsEnabled(not U.job and not U.retiring)
     local v=w.CurrentView
     local selected=v.SelectedItem
-    local regular=w.Model:GetTab()==0 and R.valid(selected) and v.bHasDetail and not v.bDetailLocked
-    st.custom:SetVisibility(regular and 0 or 1)
+    local tab=w.Model:GetTab()
+    local special=tab==1
+    local detail=(tab==0 or special) and R.valid(selected) and v.bHasDetail and not v.bDetailLocked
+    st.custom:SetVisibility(detail and 0 or 1)
     if U.retiring then
         w.Button_Order_0:SetVisibility(1)
         st.orderWrap:SetVisibility(1)
         return
     end
-    if not regular or U.removed then
+    if not detail or U.removed then
+        st.orderTab=nil
         label(w.Text_TotalLabel_0.TextBlock,st.totalLabel)
         st.spec,st.quote=nil,nil
         st.orderWrap:SetVisibility(1)
@@ -378,8 +388,33 @@ local function update(st)
         if not U.removed then w.Button_Order_0:SetVisibility(0) end
         return
     end
+    local row=selected.Row
+    local name=row.MineralName:ToString()
+    local source=special and O.special(name)
+    if special and (not source or not row.bSpecial) then
+        st.spec,st.quote=nil,nil
+        st.custom:SetVisibility(1)
+        st.note:SetVisibility(1)
+        w.Detail_Delivery_0:SetVisibility(4)
+        label(w.Text_TotalLabel_0.TextBlock,st.totalLabel)
+        st.orderWrap:SetVisibility(1)
+        w.Button_Order_0:SetVisibility(row.bSpecial and 0 or 1)
+        label(w.Text_Total_0.TextBlock,v.TotalText:ToString())
+        return
+    end
+    if tab~=st.orderTab or (special and name~=st.selected) then
+        st.m,st.a,st.gradeIndex=0,0,0
+        st.orderTab=tab
+        notice(st,nil)
+    end
+    local license=U.h:ReadLicenseLevel()
+    local maxGrade=source and source.quality and 4+U.levels[2] or 1
+    while maxGrade>1 and license<C.license[maxGrade] do maxGrade=maxGrade-1 end
+    st.caps={gradeIndex=maxGrade-1,m=U.levels[3],a=special and not source.activation and 0 or U.levels[4]}
+    for key,cap in pairs(st.caps) do if st[key]>cap then st[key]=0 end end
+    st.gradeRow:SetVisibility(special and 0 or 1)
     for _,arrow in pairs(st.arrows) do
-        local enabled=not U.job and U.levels[arrow.branch]>0
+        local enabled=not U.job and st.caps[arrow.key]>0
         if arrow.enabled~=enabled then
             arrow.enabled=enabled
             arrow.button:SetIsEnabled(enabled)
@@ -390,10 +425,12 @@ local function update(st)
             arrow.image:SetRenderOpacity(opacity)
         end
     end
-    local row=selected.Row
-    local name=row.MineralName:ToString()
     local q=1
-    if v.bShowQuality then
+    if special then
+        q=st.gradeIndex+1
+        label(st.grade,not source.quality and tr('固定规格','Fixed') or
+            q==1 and tr('不限','Any') or U.h:GetQualityText(q):ToString())
+    elseif v.bShowQuality then
         local grade=v.QualityLabel:ToString()
         for i=1,6 do if U.h:GetQualityText(i):ToString()==grade then q=i end end
     end
@@ -403,10 +440,11 @@ local function update(st)
     end
     w.Detail_Delivery_0:SetVisibility(1)
     label(w.Text_TotalLabel_0.TextBlock,tr('合计    ·    次日送达','Total    ·    Tomorrow'))
-    local s={name=name,q=q,m=st.m,a=st.a,license=row.LicenseLevel}
+    local s={name=name,q=q,m=st.m,a=st.a,license=row.LicenseLevel,special=special}
     label(st.mass,U.levels[3]>0 and L.mass(s.m) or tr('需勘探 Lv.1','Survey Lv.1'))
-    label(st.active,U.levels[4]>0 and L.active(s.a) or tr('需甄别 Lv.1','Activation Lv.1'))
-    if q>4+U.levels[2] or v.bQualityLocked or U.h:ReadLicenseLevel()<C.license[q] then
+    label(st.active,special and not source.activation and tr('不适用','N/A') or
+        U.levels[4]>0 and L.active(s.a) or tr('需甄别 Lv.1','Activation Lv.1'))
+    if q>4+U.levels[2] or (not special and v.bQualityLocked) or license<C.license[q] then
         st.spec,st.quote=nil,nil
         st.cost:SetVisibility(1)
         st.orderWrap:SetVisibility(1)
@@ -417,23 +455,30 @@ local function update(st)
         end
         return
     end
+    local custom=s.a>0 or s.m>0 or U.levels[8]>0 or (special and q>1)
+        or (not special and (q>4 or U.levels[1]==4))
     local quote=O.quote(s)
     st.spec=s;st.quote=quote
-    local custom=s.a>0 or s.m>0 or q>4 or U.levels[8]>0 or U.levels[1]==4
     local lines={}
     local function item(title,n,prefix)
         if n>0 then lines[#lines+1]=title..' '..prefix..cash(n) end
     end
+    if special then item(tr('品质','Quality'),quote.quality,'+') end
     item(tr('勘探','Survey'),quote.weight,'+')
     item(tr('活化','Activation'),quote.active,'+')
     item(tr('折扣','Discount')..' '..U.levels[8]*5 ..'%',quote.off,'-')
-    label(st.cost,table.concat(lines,'   '))
+    if special and #lines>2 then
+        label(st.cost,table.concat(lines,'   ',1,2)..'\n'..table.concat(lines,'   ',3))
+    else
+        label(st.cost,table.concat(lines,'   '))
+    end
     st.cost:SetVisibility(#lines>0 and 0 or 1)
     st.orderWrap:SetVisibility(custom and 0 or 1)
     w.Button_Order_0:SetVisibility(custom and 1 or 0)
     if custom then
-        local allowed=not v.bDailyFull and
-            U.h:GetCooldownLeft(row.MineralName,false,row.LicenseLevel)==0 and U.h:ReadBalance()>=quote.total
+        -- Check order history at search start and commit, not on each UI refresh.
+        local allowed=not v.bDailyFull and not (special and row.bOrderedToday)
+            and U.h:GetCooldownLeft(row.MineralName,special,s.license)==0 and U.h:ReadBalance()>=quote.total
         st.order:SetIsEnabled(U.job~=nil or allowed)
         caption(st.order,st.orderText,U.job and tr('长按取消','Hold to cancel') or tr('长按委托','Hold to order'))
         label(w.Text_Total_0.TextBlock,cash(quote.total):sub(2))
@@ -468,7 +513,7 @@ local function rows()
         if R.valid(row) and row:IsVisible() and R.valid(row.Item) and row.Item.bIsOrder then
             local s=O.read(row.Item.Order)
             if s then
-                local parts={U.h:GetQualityText(s.q):ToString()}
+                local parts={s.special and s.q==1 and tr('不限','Any') or U.h:GetQualityText(s.q):ToString()}
                 if s.m>0 then parts[#parts+1]=L.mass(s.m) end
                 if s.a>0 then parts[#parts+1]=L.active(s.a) end
                 row.Text_Quality_0.TextBlock:SetText(FText(table.concat(parts,' · ')))
@@ -490,7 +535,7 @@ function A.tick()
         if not R.valid(w.Model) then return end
         if A.previous and R.same(w,A.previous.w) then
             st=A.previous
-            st.m,st.a=0,0
+            st.m,st.a,st.gradeIndex=0,0,0
             notice(st,nil)
             A.st=st
         else

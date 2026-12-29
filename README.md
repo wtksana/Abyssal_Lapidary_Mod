@@ -6,7 +6,7 @@
 |---|---|---|
 | [更多嗜好品·地渊茗百道](AbyssalTeaCollection/README.md) | [原生构建](AbyssalTeaCollection/scripts/native.ps1) · [报告](AbyssalTeaCollection/docs/验证报告.md) | v1.4.0 · [工坊 3862353251](https://steamcommunity.com/sharedfiles/filedetails/?id=3862353251) |
 | [破碎机拓展升级](BetterCrusher/README.md) | [原生构建](BetterCrusher/scripts/native.ps1) · [报告](BetterCrusher/docs/验证报告.md) | v1.0.4 · [工坊 3864343724](https://steamcommunity.com/sharedfiles/filedetails/?id=3864343724) |
-| [矿物猎人拓展升级](MineralHunterUpgrades/README.md) | [原生构建](MineralHunterUpgrades/scripts/native.ps1) · [报告](MineralHunterUpgrades/docs/验证报告.md) | v1.0.6 · [工坊 3864530004](https://steamcommunity.com/sharedfiles/filedetails/?id=3864530004) |
+| [矿物猎人拓展升级](MineralHunterUpgrades/README.md) | [原生构建](MineralHunterUpgrades/scripts/native.ps1) · [报告](MineralHunterUpgrades/docs/验证报告.md) | v1.1.0 · [工坊 3864530004](https://steamcommunity.com/sharedfiles/filedetails/?id=3864530004) |
 
 ## 本地构建
 

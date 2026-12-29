@@ -92,7 +92,7 @@ int wmain() {
         reject(Op::Remove,L"Invalid manifest");
         write(receiptFile,now);
         auto old=inspect(root).installed;
-        old.version="1.0.5";
+        old.version="1.0.6";
         for (auto p:{"ui/window.lua","orders/contracts.lua"}) {
             auto key=mod+"Scripts/"+p;
             old.files.erase(key); fs::remove(root/key);

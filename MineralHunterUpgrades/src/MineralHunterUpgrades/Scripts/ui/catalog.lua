@@ -2,14 +2,14 @@ local R,C=...
 local tr=R.tr
 local L={}
 L.rows={
-{"寻矿效率","Search speed","缩短同种矿物再次委托的冷却时间。满级后常规矿物可在同日重复委托。","Shorten cooldowns. At max level, repeat regular orders on the same day."},
+{"寻矿效率","Search speed","缩短常规与特殊委托的冷却。满级可重复常规委托，特殊线索仍限每天每种一次。","Shorten both cooldowns. Max level allows repeat regular orders. Each special lead is limited to once a day."},
 {"品质甄选","Quality","辨识稀有原石。完美需要执照 7，绝品需要执照 9。","Unlock higher quality guarantees. Perfect needs license 7, exquisite needs 9."},
 {"大晶体勘探","Crystal size","选取单颗目标原石最重的一份。每份独立判定，倍率仅扩大适用小晶体的生成上限，重量仍随机。","Keep the heaviest single target. Each eligible sample can roll a higher size limit. Weight is random."},
 {"活化甄别","Activation","甄别目标晶体的活化状态。指定活化仍可能产生负面效果。","Choose a fully active or inactive crystal. Active gems can have negative effects."},
 {"委托规模","Order capacity","增加每日可委托次数。常规和特殊委托共享次数，天赋额外叠加。","Raise the shared daily limit for regular and special orders. Stacks with talents."},
 {"特殊寻矿渠道","New sources","扩展特殊线索池。新线索按执照解锁，每日随机出现。","Add special leads to the daily draw. License requirements apply."},
 {"特殊线索数量","Daily leads","增加每日抽取的特殊线索数量。保留天赋与额外线索。","Draw more special leads each day. Talent bonuses still apply."},
-{"长期合作","Loyalty","降低常规委托总价。特殊线索及升级费用不享受折扣。","Save on regular orders, including premiums. Special leads and upgrades are excluded."}}
+{"长期合作","Loyalty","常规与特殊委托均享受折扣，包含品质、勘探和活化加价。升级费用不打折。","Save on regular and special orders, including premiums. Upgrade costs are excluded."}}
 local sources={{"蓝食色者、闪电水晶","Blue Chromavore, Boltglass"},{"丰饶晶母·白水晶、蛰金","Rock Crystal Broodstone, Dormant Gold"},{"模仿者、深渊之喉","Mimic Stone, Abyssmaw"},{"铅王泪、寰茵之息","Leaden King's Tear, Breath of Huanyin"}}
 function L.cash(n)
     return '$'..(tostring(math.floor(n)):reverse():gsub('(%d%d%d)','%1,'):reverse():gsub('^,',''))

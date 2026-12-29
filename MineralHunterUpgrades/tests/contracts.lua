@@ -104,6 +104,71 @@ assert(balance==50000 and not pcall(O.refund) and O.pending()==0 and O.read(o)==
 os.clock=realClock
 print('OK order cancellation, limits, late balance checks, rollback, winner metadata and single refund')
 
+-- Exercise special orders through the real template selection and quote paths.
+local function specialOrders()
+    local ore={SDFGemConfigs={{LocalConfig={MineralPool={
+        {MineralName=FName("Other"),Weight=1},{MineralName=FName("Ruby"),Weight=2}}}}}}
+    local source={MineralName=FName("Ruby"),Ore=ore,bRepeatable=true,RequiredLicense=5}
+    h.Config={Specials={source}}
+    local dt={}
+    function dt:ForEachRow(visit)
+        for i,n in ipairs({"Ruby","Taotie","HourBane"}) do
+            visit(n,{MaterialIndex=i,bEnableQuality=n~="HourBane"})
+        end
+    end
+    R.asset=function(path)return path end
+    R.load=function()return dt end
+    R.valid=function(x)return x~=nil end
+    local gen=assert(loadfile(dir.."generation/ore.lua"))(R,C,U)
+    local s={name="Ruby",special=true,q=6,m=5,a=2,license=5}
+    local options=gen.options(gen.catalog(true),s)
+    assert(#options==1 and options[1].ore==ore and options[1].slot==1 and options[1].entry==2)
+    for _,n in ipairs({"HourBane","Taotie"}) do
+        source.MineralName=FName(n)
+        assert(not gen.special(n).quality and gen.special(n).activation)
+    end
+    source.MineralName=FName("Ruby")
+    local listed,cooldown,price=true,0,2200
+    function h:GetTodayLeads()
+        return listed and {{get=function()return source.MineralName end}} or {}
+    end
+    function h:GetQuote(n,special,q)
+        assert(n==source.MineralName and special and q==0)
+        return {bValid=true,BasePrice=price}
+    end
+    function h:GetCooldownLeft(n,special,license)
+        assert(n==source.MineralName and special and license==5)
+        return cooldown
+    end
+    G.special,G.catalog,G.options=gen.special,gen.catalog,gen.options
+    local start=G.start
+    function G.start(j)start(j);j.choice=j.options[1]end
+    local function order()
+        O.begin(s,18150,function()return true end,function()end)
+    end
+    assert(O.quote(s).total==18150)
+    listed=false;assert(not pcall(order));listed=true
+    cooldown=1;assert(not pcall(order));cooldown=0
+    source.RequiredLicense=999;assert(not pcall(order));source.RequiredLicense=5
+    order();ticks(11);listed=false;ticks(1);listed=true
+    order();ticks(11);price=2300;ticks(1);price=2200
+    order();ticks(11);source.Ore={};ticks(1);source.Ore=ore
+    assert(not U.job and balance==50000 and #h.State.Orders==1)
+    order();ticks(12)
+    local placed=h.State.Orders[2]
+    assert(placed.bSpecial and placed.PricePaid==18150 and placed.DueDay==day+1 and balance==31850)
+    assert(O.read(placed).special and O.read(placed).grams==113 and O.pending()==1)
+    assert(not pcall(order))
+    day=day+1
+    source.bRepeatable=false
+    assert(not pcall(order))
+    source.bRepeatable=true
+    order();O.cancel()
+    assert(balance==31850 and #h.State.Orders==2)
+end
+specialOrders()
+print("OK special template, capabilities, stale leads, quote, cooldown, daily and unique restrictions")
+
 
 -- Existing saves had levels but no historical total. Record the transition only on purchase.
 local upgrades=assert(loadfile(dir..'gameplay/cooperation.lua'))(R,C)

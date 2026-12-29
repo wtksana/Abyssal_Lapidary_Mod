@@ -1,6 +1,6 @@
 $ErrorActionPreference='Stop'
 Set-Location "$PSScriptRoot\.."
-$version='1.0.6'
+$version='1.1.0'
 $out="$PWD/dist/v$version"
 $exe="$out/MineralHunterUpgrades-Setup-v$version.exe"
 $source="$out/MineralHunterUpgrades-Source-v$version.zip"

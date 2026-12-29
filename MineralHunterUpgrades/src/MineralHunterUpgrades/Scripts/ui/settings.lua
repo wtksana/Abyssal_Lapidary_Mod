@@ -60,7 +60,7 @@ local function mount(menu,pc,previous)
         slot:SetSize({Value=1,SizeRule=1})
         add(w,fn,visible)
     end
-    W.line(menu,body,title.."    v1.0.6",W.gold,22,12)
+    W.line(menu,body,title.."    v1.1.0",W.gold,22,12)
     st.status=W.line(menu,body,"",W.green,16)
     W.line(menu,body,tr("合作升级","Cooperation"),W.gold,20,20)
     W.line(menu,body,tr("在矿物猎人窗口中升级。定向寻矿失败不会扣费或占用次数。","Upgrade at the hunter window. Failed searches cost no money or quota."),W.muted)

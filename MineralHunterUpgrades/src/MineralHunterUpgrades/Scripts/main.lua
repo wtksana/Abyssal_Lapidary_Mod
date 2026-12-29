@@ -39,4 +39,4 @@ LoopInGameThreadWithDelay(25,function()
     if U.ready or U.delivery then R.try("delivery",O.deliver) end
     if U.ready then R.try("window",A.tick) end
 end)
-R.log("v1.0.6 loaded")
+R.log("v1.1.0 loaded")
